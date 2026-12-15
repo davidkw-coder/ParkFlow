@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   authenticate,
   getRememberedUser,
@@ -6,48 +6,21 @@ import {
   rememberUser,
   forgetUser,
 } from './services/mockAuth.js'
+import Icon from './components/Icon.jsx'
+import { ParkingProvider } from './context/ParkingContext.jsx'
+import { useParking } from './context/parkingContext.js'
+import RegisterVehiclePage from './components/RegisterVehiclePage.jsx'
+import {
+  ActiveSessionsPage,
+  ActivityLogPage,
+  DashboardPage,
+  LocationsPage,
+  ParkingSpacesPage,
+  ProcessExitPage,
+  ReportsPage,
+  TeamAccessPage,
+} from './components/WorkspacePages.jsx'
 import './App.css'
-
-function Icon({ name, size = 18 }) {
-  const paths = {
-    activity: <><path d="M3 12h4l3-8 4 16 3-8h4" /></>,
-    arrow: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
-    bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></>,
-    car: <><path d="m5 11 1.5-4h11L19 11" /><path d="M3 11h18v7H3z" /><path d="M6 18v2m12-2v2M6 14h2m8 0h2" /></>,
-    check: <path d="m5 12 4 4L19 6" />,
-    chevron: <path d="m7 10 5 5 5-5" />,
-    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-    dashboard: <><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></>,
-    eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" /></>,
-    eyeOff: <><path d="m3 3 18 18M10.6 6.2A10.7 10.7 0 0 1 12 6c6.5 0 10 6 10 6a16 16 0 0 1-3.2 3.7M6.2 6.3C3.5 8 2 12 2 12s3.5 6 10 6a10 10 0 0 0 2.2-.2" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
-    grid: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>,
-    lock: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
-    logout: <><path d="M10 17l5-5-5-5m5 5H3" /><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" /></>,
-    map: <><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><path d="M9 3v15m6-12v15" /></>,
-    menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
-    parking: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M10 17V7h4a3 3 0 1 1 0 6h-4" /></>,
-    plus: <><path d="M12 5v14M5 12h14" /></>,
-    user: <><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></>,
-    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" /></>,
-    exit: <><path d="M10 17l5-5-5-5m5 5H3" /><path d="M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {paths[name] || paths.dashboard}
-    </svg>
-  )
-}
 
 function Button({ children, className = '', ...props }) {
   return <button className={`button ${className}`} {...props}>{children}</button>
@@ -247,16 +220,6 @@ function LoginPage({ onLogin }) {
   )
 }
 
-function PageHeader({ title, description, eyebrow }) {
-  return (
-    <header className="page-header">
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      <h1>{title}</h1>
-      <p>{description}</p>
-    </header>
-  )
-}
-
 function UserProfile({ user, onClick }) {
   return (
     <button className="user-profile" type="button" onClick={onClick} aria-label="Open account menu">
@@ -277,7 +240,7 @@ function NavigationItem({ item, active, onClick }) {
   )
 }
 
-function Sidebar({ user, activePage, onNavigate, onLogout, open, onClose }) {
+function Sidebar({ user, location, activePage, onNavigate, onLogout, open, onClose }) {
   const items = navigationByRole[user.role]
 
   return (
@@ -287,7 +250,7 @@ function Sidebar({ user, activePage, onNavigate, onLogout, open, onClose }) {
         <div className="sidebar-brand"><Brand /></div>
         <button className="location-switcher" type="button" onClick={() => onNavigate('Locations')}>
           <span className="location-icon"><Icon name="map" size={16} /></span>
-          <span><strong>Harbor Center</strong><small>San Francisco, CA</small></span>
+          <span><strong>{location.name}</strong><small>{location.city}</small></span>
           <Icon name="chevron" size={14} />
         </button>
         <p className="nav-section-label">OPERATIONS</p>
@@ -316,6 +279,7 @@ function Sidebar({ user, activePage, onNavigate, onLogout, open, onClose }) {
 function Topbar({ user, activePage, onMenu, onProfile }) {
   return (
     <header className="topbar">
+      <div className="mobile-topbar-brand"><Brand compact /></div>
       <button className="mobile-menu-button" type="button" onClick={onMenu} aria-label="Open navigation">
         <Icon name="menu" size={20} />
       </button>
@@ -329,71 +293,46 @@ function Topbar({ user, activePage, onMenu, onProfile }) {
   )
 }
 
-function Dashboard({ user }) {
-  const roleCopy = {
-    Owner: 'Your operations overview and team access are ready.',
-    Manager: 'Your location operations workspace is ready.',
-    Attendant: 'Your attendant workspace is ready for the shift.',
-    Cashier: 'Your cashier workspace is ready for the shift.',
+function MobileNav({ user, activePage, onNavigate }) {
+  const shortLabels = {
+    Dashboard: 'Dashboard',
+    'Parking spaces': 'Slots',
+    'Register vehicle': 'Entry',
+    'Active sessions': 'Sessions',
   }
+  const roleItems = new Map(navigationByRole[user.role].map((item) => [item.label, item]))
+  const shortcuts = ['Dashboard', 'Parking spaces', 'Register vehicle', 'Active sessions']
+    .filter((label) => roleItems.has(label))
+    .map((label) => roleItems.get(label))
 
   return (
-    <>
-      <PageHeader
-        eyebrow="OPERATIONS / HARBOR CENTER"
-        title="Dashboard"
-        description="Monitor your parking workspace and role-specific tools at Harbor Center."
-      />
-      <div className="summary-grid">
-        <Card className="summary-card">
-          <span className="summary-icon"><Icon name="user" size={17} /></span>
-          <span className="summary-label">Signed in as</span>
-          <strong>{user.name}</strong>
-          <small>{user.email}</small>
-        </Card>
-        <Card className="summary-card">
-          <span className="summary-icon"><Icon name="parking" size={17} /></span>
-          <span className="summary-label">Workspace</span>
-          <strong>Harbor Center</strong>
-          <small>San Francisco, CA</small>
-        </Card>
-        <Card className="summary-card">
-          <span className="summary-icon"><Icon name="lock" size={17} /></span>
-          <span className="summary-label">Access level</span>
-          <strong>{user.role}</strong>
-          <small>Role-based workspace</small>
-        </Card>
-      </div>
-      <Card className="welcome-card">
-        <div className="welcome-icon"><Icon name="grid" size={22} /></div>
-        <div>
-          <Badge><span className="status-dot" /> Workspace ready</Badge>
-          <h2>Welcome to ParkFlow, {user.name.split(' ')[0]}</h2>
-          <p>{roleCopy[user.role]} Use the navigation to explore the sections available to your role. Operational workflows will be added in Part 3.</p>
-        </div>
-      </Card>
-    </>
+    <nav className="mobile-bottom-nav" aria-label="Workspace navigation">
+      {shortcuts.map((item) => (
+        <button
+          className={activePage === item.label ? 'mobile-nav-active' : ''}
+          key={item.label}
+          type="button"
+          onClick={() => onNavigate(item.label)}
+        >
+          <Icon name={item.icon} size={18} />
+          <span>{shortLabels[item.label]}</span>
+        </button>
+      ))}
+    </nav>
   )
 }
 
-function PlaceholderPage({ title }) {
-  return (
-    <>
-      <PageHeader title={title} description="This section is part of your ParkFlow workspace." />
-      <Card className="placeholder-card">
-        <span className="placeholder-icon"><Icon name="grid" size={23} /></span>
-        <h2>{title}</h2>
-        <p>This workspace section is prepared for Part 3. No parking operations are performed in this assessment stage.</p>
-      </Card>
-    </>
-  )
-}
-
-function App() {
+function ParkFlowApp() {
   const [user, setUser] = useState(() => getRememberedUser())
   const [activePage, setActivePage] = useState('Dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [exitSession, setExitSession] = useState(null)
+  const { activeLocation, setActiveLocation } = useParking()
+
+  useEffect(() => {
+    document.title = user ? `${activePage} | ParkFlow` : 'ParkFlow | Sign in'
+  }, [activePage, user])
 
   function handleLogin(nextUser, shouldRemember) {
     if (shouldRemember) rememberUser(nextUser)
@@ -410,17 +349,32 @@ function App() {
     setProfileOpen(false)
   }
 
+  function navigatePage(page) {
+    setActivePage(page)
+    setExitSession(null)
+    setProfileOpen(false)
+  }
+
+  function openExit(session) {
+    setExitSession(session)
+    setActivePage('Process exit')
+    setProfileOpen(false)
+  }
+
+  function openRegistration() {
+    setActivePage('Register vehicle')
+    setProfileOpen(false)
+  }
+
   if (!user) return <LoginPage onLogin={handleLogin} />
 
   return (
     <div className="workspace">
       <Sidebar
         user={user}
+        location={activeLocation}
         activePage={activePage}
-        onNavigate={(page) => {
-          setActivePage(page)
-          setProfileOpen(false)
-        }}
+        onNavigate={navigatePage}
         onLogout={handleLogout}
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -439,12 +393,39 @@ function App() {
           </div>
         )}
         <main className="page-content">
-          {activePage === 'Dashboard' || activePage === 'Overview'
-            ? <Dashboard user={user} />
-            : <PlaceholderPage title={activePage} />}
+          {activePage === 'Dashboard' || activePage === 'Overview' ? (
+            <DashboardPage user={user} onNavigate={navigatePage} onProcessExit={openExit} onRegister={openRegistration} />
+          ) : activePage === 'Parking spaces' ? (
+            <ParkingSpacesPage onProcessExit={openExit} onRegister={openRegistration} />
+          ) : activePage === 'Register vehicle' ? (
+            <RegisterVehiclePage onCancel={() => navigatePage('Dashboard')} onViewSessions={() => navigatePage('Active sessions')} />
+          ) : activePage === 'Active sessions' ? (
+            <ActiveSessionsPage onProcessExit={openExit} onRegister={openRegistration} />
+          ) : activePage === 'Process exit' ? (
+            <ProcessExitPage initialSession={exitSession} onNavigate={navigatePage} />
+          ) : activePage === 'Activity log' ? (
+            <ActivityLogPage />
+          ) : activePage === 'Locations' ? (
+            <LocationsPage onSwitchLocation={(locationId) => { setActiveLocation(locationId); navigatePage('Dashboard') }} />
+          ) : activePage === 'Reports' ? (
+            <ReportsPage />
+          ) : activePage === 'Team & access' ? (
+            <TeamAccessPage />
+          ) : (
+            <DashboardPage user={user} onNavigate={navigatePage} onProcessExit={openExit} onRegister={openRegistration} />
+          )}
         </main>
       </div>
+      <MobileNav user={user} activePage={activePage} onNavigate={navigatePage} />
     </div>
+  )
+}
+
+function App() {
+  return (
+    <ParkingProvider>
+      <ParkFlowApp />
+    </ParkingProvider>
   )
 }
 

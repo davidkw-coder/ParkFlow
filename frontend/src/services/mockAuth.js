@@ -39,6 +39,7 @@ export const navigationByRole = {
     { label: 'Active sessions', icon: 'clock' },
     { label: 'Activity log', icon: 'activity' },
     { label: 'Locations', icon: 'map' },
+    { label: 'Reports', icon: 'activity' },
     { label: 'Team & access', icon: 'users' },
   ],
   Manager: [
@@ -49,6 +50,7 @@ export const navigationByRole = {
     { label: 'Process exit', icon: 'exit' },
     { label: 'Activity log', icon: 'activity' },
     { label: 'Locations', icon: 'map' },
+    { label: 'Reports', icon: 'activity' },
   ],
   Attendant: [
     { label: 'Dashboard', icon: 'dashboard' },
