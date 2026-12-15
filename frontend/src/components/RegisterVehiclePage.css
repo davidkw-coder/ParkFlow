@@ -12,11 +12,11 @@
 
 .vehicle-entry-heading .page-header .eyebrow {
   margin-bottom: 5px;
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .vehicle-entry-heading .page-header h1 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 
 .back-overview {
@@ -88,14 +88,14 @@
   margin: 0 0 2px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
 .entry-section-heading p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .entry-field-grid {
@@ -116,7 +116,7 @@
 }
 
 .entry-field-grid .form-field > label {
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .entry-field-grid .form-field > label > span:not(.optional-label) {
@@ -138,7 +138,7 @@
   border-radius: 5px;
   color: var(--color-text);
   background-color: #fff;
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .entry-field-grid .form-field select {
@@ -163,12 +163,12 @@
 
 .entry-field-grid .field-error {
   margin: 0;
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .field-hint {
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.625rem;
 }
 
 .slot-availability-note {
@@ -181,7 +181,7 @@
   border-radius: 5px;
   color: #0c8b7f;
   background: #effbf9;
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .slot-availability-note svg {
@@ -204,7 +204,7 @@
 .success-actions .button,
 .back-overview {
   min-height: 34px;
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .button-outline {
@@ -230,7 +230,7 @@
 
 .entry-summary-card .eyebrow {
   margin: 0 0 12px;
-  font-size: 8px;
+  font-size: 0.625rem;
 }
 
 .summary-title-row {
@@ -245,7 +245,7 @@
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -257,7 +257,7 @@
   border-radius: 12px;
   color: #66788c;
   background: #f0f3f6;
-  font-size: 8px;
+  font-size: 0.625rem;
   font-weight: 600;
 }
 
@@ -270,7 +270,7 @@
   overflow: hidden;
   margin: 9px 0 10px;
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.625rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -292,7 +292,7 @@
   justify-content: space-between;
   gap: 10px;
   padding-top: 8px;
-  font-size: 8px;
+  font-size: 0.625rem;
 }
 
 .entry-summary-card dt,
@@ -327,13 +327,13 @@
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 12px;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
 .photo-heading > span {
   color: #0c887e;
-  font-size: 7px;
+  font-size: 0.5rem;
   font-weight: 700;
   letter-spacing: 0.8px;
 }
@@ -360,7 +360,7 @@
   align-items: center;
   gap: 6px;
   color: #8293a5;
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .remove-photo {
@@ -387,7 +387,7 @@
   min-height: 28px;
   gap: 5px;
   padding: 0 8px;
-  font-size: 8px;
+  font-size: 0.625rem;
 }
 
 .photo-hint,
@@ -395,7 +395,7 @@
   min-height: 11px;
   margin: 7px 0 0;
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.625rem;
   line-height: 1.4;
 }
 
@@ -441,12 +441,12 @@
 .available-spaces-heading strong {
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 
 .available-spaces-heading small {
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.625rem;
 }
 
 .level-availability {
@@ -462,7 +462,7 @@
   gap: 8px;
   padding-top: 8px;
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.625rem;
 }
 
 .level-availability strong {
@@ -487,20 +487,20 @@
 
 .registration-success .eyebrow {
   margin-bottom: 8px;
-  font-size: 8px;
+  font-size: 0.625rem;
 }
 
 .registration-success h2 {
   margin: 0 0 8px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 .success-description {
   margin: 0 0 12px;
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: 0.6875rem;
   line-height: 1.5;
 }
 
@@ -512,7 +512,7 @@
 
 .ticket-details > div {
   padding-top: 8px;
-  font-size: 9px;
+  font-size: 0.6875rem;
 }
 
 .success-actions {
@@ -552,7 +552,7 @@
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .camera-close {
@@ -579,7 +579,7 @@
   margin: 0;
   padding: 24px 12px;
   color: #b73c3c;
-  font-size: 12px;
+  font-size: 0.8125rem;
 }
 
 .camera-dialog-actions {
@@ -591,7 +591,7 @@
 
 .camera-dialog-actions .button {
   min-height: 36px;
-  font-size: 10px;
+  font-size: 0.6875rem;
 }
 
 @media (max-width: 900px) {
@@ -624,16 +624,16 @@
 
   .vehicle-entry-heading .page-header .eyebrow {
     margin-bottom: 7px;
-    font-size: 10px;
+    font-size: 0.6875rem;
   }
 
   .vehicle-entry-heading .page-header h1 {
     margin-bottom: 3px;
-    font-size: 27px;
+    font-size: 1.6875rem;
   }
 
   .vehicle-entry-heading .page-header > p:last-child {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
 
   .vehicle-entry-heading > .back-overview {
@@ -710,22 +710,22 @@
   }
 
   .entry-field-grid .form-field > label {
-    font-size: 11px;
+    font-size: 0.75rem;
   }
 
   .entry-field-grid .form-field input,
   .entry-field-grid .form-field select {
     height: 42px;
     padding: 0 11px;
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
 
   .entry-field-grid .field-error {
-    font-size: 10px;
+    font-size: 0.6875rem;
   }
 
   .field-hint {
-    font-size: 9px;
+    font-size: 0.6875rem;
   }
 
   .slot-availability-note {
@@ -737,11 +737,11 @@
   }
 
   .photo-heading h2 {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 
   .photo-heading > span {
-    font-size: 9px;
+    font-size: 0.6875rem;
   }
 
   .photo-preview {
@@ -757,13 +757,13 @@
     min-height: 41px;
     flex: 1;
     justify-content: center;
-    font-size: 10px;
+    font-size: 0.6875rem;
   }
 
   .photo-hint,
   .photo-message {
     margin-top: 8px;
-    font-size: 9px;
+    font-size: 0.6875rem;
   }
 
   .entry-form-actions {
@@ -774,7 +774,7 @@
 
   .entry-form-actions .button {
     min-height: 41px;
-    font-size: 11px;
+    font-size: 0.75rem;
   }
 
   .entry-form-actions .button-outline {
@@ -790,11 +790,11 @@
   }
 
   .registration-success h2 {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
 
   .ticket-details > div {
-    font-size: 10px;
+    font-size: 0.6875rem;
   }
 
   .success-actions {
@@ -804,12 +804,12 @@
   .success-actions .button {
     width: 100%;
     min-height: 41px;
-    font-size: 11px;
+    font-size: 0.75rem;
   }
 }
 
 @media (max-width: 360px) {
   .vehicle-entry-heading .page-header h1 {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
 }

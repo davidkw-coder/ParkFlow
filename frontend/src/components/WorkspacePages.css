@@ -17,7 +17,7 @@
   margin: 0 0 3px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.8px;
   line-height: 1.3;
@@ -26,7 +26,7 @@
 .workspace-page-title-row p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: 0.625rem;
   line-height: 1.5;
 }
 
@@ -40,7 +40,7 @@
 .workspace-page-actions .button {
   min-height: 34px;
   padding: 0 11px;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 .workspace-metrics {
@@ -65,7 +65,7 @@
   align-items: flex-start;
   padding: 12px 13px 10px;
   color: #71839a;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 .workspace-metric-card .summary-icon {
@@ -77,7 +77,7 @@
   margin-top: 5px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 700;
   letter-spacing: -0.5px;
   line-height: 1.1;
@@ -86,7 +86,7 @@
 .workspace-metric-card > small {
   margin-top: 4px;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .workspace-panel {
@@ -109,7 +109,7 @@
   margin: 0 0 3px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: -0.25px;
 }
@@ -117,12 +117,12 @@
 .workspace-panel-heading p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .workspace-panel-heading .button {
   min-height: 31px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .dashboard-content-grid {
@@ -173,7 +173,7 @@
 .map-slot strong,
 .space-slot strong {
   font-family: var(--font-heading);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 700;
 }
 
@@ -181,7 +181,7 @@
 .space-slot span {
   max-width: 100%;
   overflow: hidden;
-  font-size: 8px;
+  font-size: 0.5rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -199,7 +199,7 @@
   align-items: center;
   gap: 8px;
   color: #71839a;
-  font-size: 8px;
+  font-size: 0.5rem;
   letter-spacing: 1px;
 }
 
@@ -219,7 +219,7 @@
   gap: 13px;
   margin-top: 10px;
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .map-legend span {
@@ -252,13 +252,13 @@
   gap: 10px;
   margin-bottom: 6px;
   color: #41556a;
-  font-size: 8px;
+  font-size: 0.5rem;
   letter-spacing: 0.5px;
 }
 
 .map-capacity strong {
   color: #087c73;
-  font-size: 8px;
+  font-size: 0.5rem;
   letter-spacing: 0;
 }
 
@@ -289,7 +289,7 @@
   border-radius: 20px;
   color: #087b72;
   background: #e9f9f6;
-  font-size: 8px;
+  font-size: 0.5rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -358,7 +358,7 @@
 .activity-preview-copy strong {
   overflow: hidden;
   color: var(--color-text);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -367,7 +367,7 @@
 .activity-preview-copy small,
 .activity-preview-row time {
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
   white-space: nowrap;
 }
 
@@ -380,7 +380,7 @@
   border: 0;
   color: #07867d;
   background: transparent;
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -408,7 +408,7 @@
 
 .compact-control {
   min-height: 30px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .table-scroll {
@@ -420,7 +420,7 @@
   width: 100%;
   border-collapse: collapse;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
   text-align: left;
   white-space: nowrap;
 }
@@ -434,7 +434,7 @@
   height: 30px;
   padding: 0 10px;
   border-bottom: 1px solid #e2e9ef;
-  font-size: 8px;
+  font-size: 0.5rem;
   font-weight: 600;
 }
 
@@ -454,13 +454,13 @@
 }
 
 .workspace-table .table-action {
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .vehicle-type-name {
   display: block;
   color: var(--color-text);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
 }
 
@@ -468,13 +468,13 @@
   display: block;
   margin-top: 2px;
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .dashboard-greeting {
   margin: 10px 0 0;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
   text-align: right;
 }
 
@@ -499,7 +499,7 @@
   border-radius: 6px;
   color: #63768e;
   background: #fff;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .level-tabs button.is-selected {
@@ -525,7 +525,7 @@
   border-radius: 5px;
   color: #63768e;
   background: transparent;
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .status-filter-tabs button.is-selected {
@@ -551,7 +551,7 @@
   outline: 0;
   color: var(--color-text);
   background: transparent;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .workspace-search {
@@ -574,7 +574,7 @@
   outline: 0;
   color: var(--color-text);
   background: transparent;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .workspace-search input::placeholder {
@@ -607,11 +607,11 @@
 }
 
 .space-slot strong {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .space-slot span {
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .space-slot-selected {
@@ -640,7 +640,7 @@
   gap: 7px;
   margin: 9px 0 0;
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .selected-space-panel {
@@ -649,7 +649,7 @@
 
 .selected-space-panel .eyebrow {
   margin-bottom: 9px;
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .selected-space-title {
@@ -663,13 +663,13 @@
   margin: 0;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 
 .selected-space-subtitle {
   margin: 5px 0 11px;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .selected-space-details {
@@ -682,7 +682,7 @@
 
 .selected-space-details > strong {
   color: var(--color-text);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .selected-space-details > div:not(.available-space-copy) {
@@ -690,7 +690,7 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .selected-space-details b {
@@ -702,7 +702,7 @@
 .selected-space-details > .button {
   min-height: 34px;
   align-self: flex-start;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .available-space-copy {
@@ -711,12 +711,12 @@
   align-items: flex-start;
   gap: 12px;
   color: var(--color-teal);
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 .available-space-copy .button {
   min-height: 32px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .inline-notice {
@@ -728,7 +728,7 @@
   border-radius: 6px;
   color: #087c73;
   background: #effbf9;
-  font-size: 9px;
+  font-size: 0.5625rem;
   line-height: 1.5;
 }
 
@@ -800,7 +800,7 @@
   gap: 10px;
   border-top: 1px solid #e5ecf1;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .pagination-buttons {
@@ -860,13 +860,13 @@
   margin: 0 0 3px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .find-session-heading p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .find-session-form {
@@ -879,7 +879,7 @@
 .find-session-form > label,
 .payment-fields > label {
   color: var(--color-text);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
 }
 
@@ -898,13 +898,13 @@
   border-radius: 6px;
   color: var(--color-text);
   background: white;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 .find-session-form .button {
   min-height: 34px;
   flex: 0 0 auto;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .matched-session-heading {
@@ -930,12 +930,12 @@
 
 .matched-session-details span {
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .matched-session-details strong {
   color: var(--color-text);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
 }
 
@@ -960,7 +960,7 @@
   flex-direction: column;
   gap: 4px;
   color: var(--color-text);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .exit-entry-photo small {
@@ -992,7 +992,7 @@
 
 .exit-actions .button {
   min-height: 35px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .exit-actions .button:disabled {
@@ -1008,7 +1008,7 @@
 
 .exit-summary-panel .eyebrow {
   margin-bottom: 7px;
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .exit-summary-panel h2 {
@@ -1017,7 +1017,7 @@
   border-bottom: 1px solid #e5ecf1;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .charge-row {
@@ -1026,12 +1026,12 @@
   gap: 9px;
   margin: 0 0 12px;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .charge-row strong {
   color: var(--color-text);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
 }
 
@@ -1043,13 +1043,13 @@
   padding-top: 13px;
   border-top: 1px solid #e5ecf1;
   color: var(--color-text);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
 }
 
 .charge-total strong {
   font-family: var(--font-heading);
-  font-size: 23px;
+  font-size: 1.4375rem;
 }
 
 .exit-summary-column > .inline-notice {
@@ -1080,13 +1080,13 @@
   margin: 0 0 7px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 
 .exit-success-card > p:not(.eyebrow) {
   margin: 0 0 15px;
   color: var(--color-muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .ticket-details {
@@ -1103,7 +1103,7 @@
   justify-content: space-between;
   gap: 10px;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .ticket-details dd {
@@ -1122,7 +1122,7 @@
 
 .success-actions .button {
   min-height: 34px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .event-cell {
@@ -1133,7 +1133,7 @@
 }
 
 .event-cell strong {
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
 }
 
@@ -1167,20 +1167,20 @@
 
 .operator-card .eyebrow {
   margin: 0 0 3px;
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .operator-card h2 {
   margin: 0 0 2px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .operator-card p:last-child {
   margin: 0;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .operator-action-wrap {
@@ -1190,7 +1190,7 @@
 
 .operator-action-wrap .button {
   min-height: 32px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .operator-popover {
@@ -1207,12 +1207,12 @@
   border-radius: 7px;
   background: #fff;
   box-shadow: 0 6px 16px rgb(31 48 65 / 10%);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .operator-popover span {
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .location-notice {
@@ -1248,13 +1248,13 @@
   margin: 0 0 3px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .directory-heading p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .directory-heading .workspace-search {
@@ -1295,13 +1295,13 @@
   margin: 0 0 3px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .location-type {
   margin: 0 0 5px;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .location-address {
@@ -1311,7 +1311,7 @@
   min-height: 24px;
   margin: 0;
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .location-occupancy {
@@ -1325,7 +1325,7 @@
   justify-content: space-between;
   margin-bottom: 6px;
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .location-occupancy strong {
@@ -1349,26 +1349,26 @@
 .location-stat-row strong {
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .location-stat-row span {
   color: var(--color-muted);
-  font-size: 8px;
+  font-size: 0.5rem;
 }
 
 .location-card > .button {
   min-height: 32px;
   align-self: flex-start;
   margin-top: 10px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .no-results {
   margin: 0;
   padding: 18px;
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: 0.625rem;
   text-align: center;
 }
 
@@ -1419,7 +1419,7 @@
   margin: 0 0 3px;
   color: var(--color-text);
   font-family: var(--font-heading);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .mobile-session-card-heading p,
@@ -1427,14 +1427,14 @@
   display: block;
   margin: 0 0 3px;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .mobile-session-meta {
   display: flex;
   justify-content: space-between;
   color: var(--color-muted);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .mobile-session-meta span {
@@ -1445,12 +1445,12 @@
 
 .mobile-session-meta strong {
   color: var(--color-text);
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 .mobile-session-card > .button {
   min-height: 34px;
-  font-size: 9px;
+  font-size: 0.5625rem;
 }
 
 @media (min-width: 1100px) {
@@ -1459,17 +1459,17 @@
   }
 
   .workspace-page-title-row h1 {
-    font-size: 32px;
+    font-size: 2rem;
   }
 
   .workspace-page-title-row p {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .workspace-page-actions .button {
     min-height: 40px;
     padding: 0 14px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .workspace-metrics {
@@ -1480,7 +1480,7 @@
   .workspace-metric-card {
     min-height: 114px;
     padding: 17px 16px 13px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .workspace-metric-card .summary-icon {
@@ -1492,12 +1492,12 @@
 
   .workspace-metric-card > strong {
     margin-top: 8px;
-    font-size: 28px;
+    font-size: 1.75rem;
   }
 
   .workspace-metric-card > small {
     margin-top: 6px;
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .workspace-panel {
@@ -1511,17 +1511,17 @@
   }
 
   .workspace-panel-heading h2 {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
 
   .workspace-panel-heading p {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .workspace-panel-heading .button {
     min-height: 38px;
     padding: 0 12px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .dashboard-content-grid {
@@ -1542,20 +1542,20 @@
   }
 
   .map-slot strong {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .map-slot span {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .map-legend,
   .map-capacity > div:first-child {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .map-capacity strong {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .activity-preview-list {
@@ -1575,12 +1575,12 @@
   .activity-preview-copy strong,
   .text-link,
   .table-action {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .activity-preview-copy small,
   .activity-preview-row time {
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
 
   .activity-panel-link {
@@ -1591,12 +1591,12 @@
   }
 
   .workspace-table {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .workspace-table th {
     height: 38px;
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .workspace-table td {
@@ -1606,7 +1606,7 @@
   }
 
   .workspace-table .table-action {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .workspace-page-actions {
@@ -1621,13 +1621,13 @@
   .level-tabs button {
     min-height: 38px;
     padding: 0 14px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .status-filter-tabs button {
     min-height: 30px;
     padding: 0 9px;
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .select-control,
@@ -1639,7 +1639,7 @@
 
   .select-control select,
   .workspace-search input {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .parking-space-layout,
@@ -1656,32 +1656,32 @@
   }
 
   .space-slot strong {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 
   .space-slot span {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .selected-space-title h2 {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
 
   .selected-space-subtitle {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .selected-space-details > strong {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 
   .selected-space-details > div:not(.available-space-copy) {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .selected-space-details > .button {
     min-height: 39px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .table-tools {
@@ -1694,7 +1694,7 @@
 
   .table-pagination {
     min-height: 48px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .pagination-buttons button {
@@ -1706,26 +1706,26 @@
   .matched-session-details strong,
   .find-session-form > label,
   .payment-fields > label {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .find-session-heading h2 {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
 
   .find-session-heading p {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .find-session-form input,
   .payment-fields select {
     height: 41px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .charge-row,
   .charge-row strong {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .location-card-grid {
@@ -1737,25 +1737,25 @@
   }
 
   .location-card h3 {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
 
   .location-type,
   .location-address {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .directory-heading h2 {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
 
   .directory-heading p,
   .location-stat-row span {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .location-stat-row strong {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
 }
 
@@ -1808,7 +1808,7 @@
 
   .workspace-page-actions .button {
     padding: 0 8px;
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
 }
 
@@ -1823,11 +1823,11 @@
   }
 
   .workspace-page-title-row h1 {
-    font-size: 23px;
+    font-size: 1.4375rem;
   }
 
   .workspace-page-title-row p {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .workspace-page-actions {
@@ -1837,7 +1837,7 @@
   .workspace-page-actions .button {
     min-height: 36px;
     flex: 1;
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .workspace-metrics {
@@ -1859,7 +1859,7 @@
   }
 
   .workspace-metric-card > strong {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
 
   .workspace-panel {
@@ -1867,11 +1867,11 @@
   }
 
   .workspace-panel-heading h2 {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 
   .workspace-panel-heading p {
-    font-size: 9px;
+    font-size: 0.5625rem;
     line-height: 1.45;
   }
 
@@ -1892,7 +1892,7 @@
   }
 
   .map-slot span {
-    font-size: 7px;
+    font-size: 0.4375rem;
   }
 
   .shift-activity-panel {
@@ -1910,7 +1910,7 @@
   .workspace-panel-heading .compact-control {
     min-height: 29px;
     padding: 0 7px;
-    font-size: 8px;
+    font-size: 0.5rem;
   }
 
   .dashboard-table {
@@ -1947,11 +1947,11 @@
   }
 
   .space-slot strong {
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   .space-slot span {
-    font-size: 7px;
+    font-size: 0.4375rem;
   }
 
   .selected-space-panel {
@@ -1959,7 +1959,7 @@
   }
 
   .selected-space-panel .selected-space-title h2 {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
 
   .table-tools {
@@ -2002,7 +2002,7 @@
 
   .table-pagination {
     min-height: 43px;
-    font-size: 8px;
+    font-size: 0.5rem;
   }
 
   .pagination-buttons {
@@ -2043,7 +2043,7 @@
   }
 
   .operator-card h2 {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .operator-card p:last-child {
