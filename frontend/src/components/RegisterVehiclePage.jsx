@@ -9,7 +9,7 @@ const initialForm = {
   phoneNumber: '',
   makeModel: '',
   color: 'Silver',
-  zoneKey: 'Level 1|Zone A',
+  zoneKey: 'Facility|Slot group A',
   slotId: '',
 }
 
@@ -130,7 +130,7 @@ function RegistrationSuccess({ session, onAnother, onViewSessions }) {
       <dl className="ticket-details">
         <div><dt>Ticket number</dt><dd>{session.ticketNumber}</dd></div>
         <div><dt>Parking slot</dt><dd>{session.slotLabel} · {session.level}</dd></div>
-        <div><dt>Vehicle</dt><dd>{session.color} {session.makeModel || session.vehicleType}</dd></div>
+        <div><dt>Vehicle type</dt><dd>{session.vehicleType}</dd></div>
         <div><dt>Entry date</dt><dd>{session.entryDate}</dd></div>
         <div><dt>Entry time</dt><dd>{session.entryTime}</dd></div>
       </dl>
@@ -183,6 +183,7 @@ export default function RegisterVehiclePage({ onCancel, onViewSessions }) {
   const [cameraStream, setCameraStream] = useState(null)
   const [cameraError, setCameraError] = useState('')
   const [registeredSession, setRegisteredSession] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
   const fileInput = useRef(null)
   const cameraFileInput = useRef(null)
   const videoRef = useRef(null)
@@ -321,29 +322,35 @@ export default function RegisterVehiclePage({ onCancel, onViewSessions }) {
     return Object.keys(nextErrors).length === 0
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     if (!validateForm()) return
 
-    const result = registerVehicle({
-      licensePlate: form.licensePlate,
-      vehicleType: form.vehicleType,
-      phoneNumber: form.phoneNumber.trim(),
-      makeModel: form.makeModel.trim(),
-      color: form.color,
-      slotId: form.slotId,
-      vehiclePhoto: photo,
-    })
-
-    if (result.error === 'duplicate') {
-      setErrors((current) => ({ ...current, licensePlate: 'This vehicle is already in an active parking session.' }))
-      return
+    setSubmitting(true)
+    try {
+      const result = await registerVehicle({
+        licensePlate: form.licensePlate,
+        vehicleType: form.vehicleType,
+        phoneNumber: form.phoneNumber.trim(),
+        makeModel: form.makeModel.trim(),
+        slotId: form.slotId,
+      })
+      if (result.error && !['duplicate', 'slot-unavailable'].includes(result.error)) {
+        setErrors((current) => ({ ...current, submit: result.error }))
+        return
+      }
+      if (result.error === 'duplicate') {
+        setErrors((current) => ({ ...current, licensePlate: 'This vehicle is already in an active parking session.' }))
+        return
+      }
+      if (result.error === 'slot-unavailable') {
+        setErrors((current) => ({ ...current, slotId: 'This slot is no longer available. Choose another slot.' }))
+        return
+      }
+      setRegisteredSession(result.session)
+    } finally {
+      setSubmitting(false)
     }
-    if (result.error === 'slot-unavailable') {
-      setErrors((current) => ({ ...current, slotId: 'This slot is no longer available. Choose another slot.' }))
-      return
-    }
-    setRegisteredSession(result.session)
   }
 
   function registerAnother() {
@@ -377,6 +384,7 @@ export default function RegisterVehiclePage({ onCancel, onViewSessions }) {
             />
           ) : (
             <form className="vehicle-entry-form" onSubmit={handleSubmit} noValidate>
+              {errors.submit && <div className="login-alert" role="alert">{errors.submit}</div>}
               <div className="entry-cards">
                 <section className="card entry-form-card">
                   <div className="entry-section-heading">
@@ -404,8 +412,8 @@ export default function RegisterVehiclePage({ onCancel, onViewSessions }) {
                       <label htmlFor="vehicleType">Vehicle type <span>*</span></label>
                       <select id="vehicleType" name="vehicleType" value={form.vehicleType} onChange={updateField} aria-invalid={Boolean(errors.vehicleType)}>
                         <option value="">Select vehicle type</option>
-                        {['Passenger car', 'Sedan', 'SUV', 'Motorcycle', 'Van', 'Pickup truck', 'Other'].map((type) => (
-                          <option value={type} key={type}>{type}</option>
+                        {[['CAR', 'Car'], ['MOTORCYCLE', 'Motorcycle'], ['VAN', 'Van'], ['TRUCK', 'Truck'], ['BUS', 'Bus'], ['OTHER', 'Other']].map(([value, label]) => (
+                          <option value={value} key={value}>{label}</option>
                         ))}
                       </select>
                       {errors.vehicleType && <span className="field-error">{errors.vehicleType}</span>}
@@ -425,11 +433,11 @@ export default function RegisterVehiclePage({ onCancel, onViewSessions }) {
                       {errors.phoneNumber && <span className="field-error">{errors.phoneNumber}</span>}
                     </div>
                     <div className="form-field entry-optional-desktop">
-                      <label htmlFor="makeModel">Make and model <span className="optional-label">(optional)</span></label>
+                      <label htmlFor="makeModel">Make and model <span className="optional-label">(display only)</span></label>
                       <input id="makeModel" name="makeModel" value={form.makeModel} onChange={updateField} placeholder="e.g. Hyundai Tucson" />
                     </div>
                     <div className="form-field entry-optional-desktop">
-                      <label htmlFor="color">Color</label>
+                      <label htmlFor="color">Color <span className="optional-label">(display only)</span></label>
                       <select id="color" name="color" value={form.color} onChange={updateField}>
                         {['Silver', 'Black', 'White', 'Gray', 'Blue', 'Red', 'Other'].map((color) => (
                           <option value={color} key={color}>{color}</option>
@@ -500,8 +508,8 @@ export default function RegisterVehiclePage({ onCancel, onViewSessions }) {
               </div>
               <div className="entry-form-actions">
                 <button type="button" className="button button-outline" onClick={onCancel}>Cancel</button>
-                <button type="submit" className="button">
-                  <Icon name="plus" size={15} /> Register Vehicle
+                <button type="submit" className="button" disabled={submitting}>
+                  <Icon name="plus" size={15} /> {submitting ? 'Registering…' : 'Register Vehicle'}
                 </button>
               </div>
             </form>

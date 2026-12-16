@@ -1,28 +1,27 @@
-# ParkFlow
+# ParkFlow Frontend
 
-Responsive React + Vite ParkFlow workspace with mock authentication, dashboard, parking spaces, vehicle registration, active sessions, vehicle exit, activity log, locations, reports, and team access. Authentication and parking data are simulated in the browser; no backend, payment service, or database is used.
-
-The shared parking context seeds three fictional facilities with 420 spaces, 252 active sessions, completed history, and activity records. Registration and exit actions update the same slots, sessions, location totals, dashboard metrics, reports, and activity log. The supplied silver Hyundai Tucson image is used in the sample session data. Parking state resets on page reload; only remembered sign-in is stored in local storage.
+Responsive React 19 and Vite frontend for the ParkFlow parking operations API. The workspace design is retained and operational data is loaded from the Node.js/MySQL backend.
 
 ## Run locally
 
-```sh
+Prerequisites: Node.js 20 or newer, pnpm, and the ParkFlow backend with a configured MySQL database.
+
+```powershell
 cd frontend
 pnpm install
+Copy-Item .env.example .env
+# Edit .env if the backend is not at the default URL
 pnpm dev
 ```
 
-Run the production build and lint checks with `pnpm build` and `pnpm lint`.
+The default API URL is `http://localhost:5000/api`; Vite serves the frontend at `http://localhost:5173`. Set the backend `CLIENT_URL=http://localhost:5173` so CORS permits the frontend origin. The frontend checks `GET /api/health` and displays a connection error when the API is unavailable.
 
-## Mock accounts
+Run frontend verification with `pnpm build` and `pnpm lint`.
 
-All accounts use the password `ParkFlow2026!`. Sign in with an email below or its matching phone number.
+## Authentication and data
 
-| Role | Email | Phone |
-| --- | --- | --- |
-| Owner | `owner@parkflow.demo` | `+1 415 555 0101` |
-| Manager | `manager@parkflow.demo` | `+1 415 555 0102` |
-| Attendant | `attendant@parkflow.demo` | `+1 415 555 0103` |
-| Cashier | `cashier@parkflow.demo` | `+1 415 555 0104` |
+Sign in with an active backend account using its email and password. The returned JWT is sent as a Bearer token on protected requests. The backend provides the profile, role, facilities, and authorization decisions. Logout discards the client token; stateless JWTs remain valid until they expire.
 
-Selecting "Remember me" stores the signed-in account in local storage. Sign out clears it. Vehicle photos are optional and retained only in memory for the current page session. Vehicle exit uses a simulated hourly fee and payment selection; no real payment is processed.
+Facilities, slots, active sessions, session reports, dashboard data, audit events, checkout fees, payments, and receipts are loaded from backend endpoints. The UI derives slot display groups from slot numbers because the current backend schema does not store levels or zones. Vehicle photos, make/model, and color are preview/display-only because the API has no upload endpoint or fields for them. Facility creation and slot editing have backend API support but no frontend forms yet. The backend also has no staff listing endpoint, so Team & Access explains that limitation instead of showing sample accounts.
+
+See `../Kwizera_David_ParkFlow_Backend/docs/FRONTEND_INTEGRATION.md` and `docs/openapi.yaml` in the backend for endpoint and payload details.

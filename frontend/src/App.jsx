@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react'
-import {
-  authenticate,
-  getRememberedUser,
-  navigationByRole,
-  rememberUser,
-  forgetUser,
-} from './services/mockAuth.js'
+import { authenticate, logout, navigationByRole, restoreSession } from './services/auth.js'
+import { checkApiHealth, getToken } from './services/api.js'
 import Icon from './components/Icon.jsx'
 import { ParkingProvider } from './context/ParkingContext.jsx'
 import { useParking } from './context/parkingContext.js'
@@ -89,7 +84,7 @@ function Brand({ compact = false }) {
 function ParkingPreview() {
   return (
     <div className="parking-preview">
-      <div className="preview-label">HARBOR CENTER&nbsp; / &nbsp;LEVEL 1</div>
+      <div className="preview-label">PARKING LAYOUT ILLUSTRATION</div>
       <div className="preview-slots">
         {['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06'].map((slot, index) => (
           <div className={`preview-slot ${index === 2 ? 'preview-available' : ''}`} key={slot}>
@@ -105,20 +100,26 @@ function ParkingPreview() {
 function LoginPage({ onLogin }) {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
-  const [remember, setRemember] = useState(true)
+  const [remember, setRemember] = useState(false)
   const [errors, setErrors] = useState({})
   const [loginError, setLoginError] = useState('')
   const [helpMessage, setHelpMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [apiUnavailable, setApiUnavailable] = useState(false)
+
+  useEffect(() => {
+    let mounted = true
+    checkApiHealth().then(() => { if (mounted) setApiUnavailable(false) })
+      .catch(() => { if (mounted) setApiUnavailable(true) })
+    return () => { mounted = false }
+  }, [])
 
   function validate() {
     const nextErrors = {}
     const trimmedIdentifier = identifier.trim()
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedIdentifier)
-    const isPhone = /^\+?[\d\s().-]{7,20}$/.test(trimmedIdentifier) && trimmedIdentifier.replace(/\D/g, '').length >= 7
-
-    if (!trimmedIdentifier) nextErrors.identifier = 'Email or phone is required.'
-    else if (!isEmail && !isPhone) nextErrors.identifier = 'Enter a valid email address or phone number.'
+    if (!trimmedIdentifier) nextErrors.identifier = 'Email is required.'
+    else if (!isEmail) nextErrors.identifier = 'Enter a valid work email address.'
     if (!password) nextErrors.password = 'Password is required.'
 
     setErrors(nextErrors)
@@ -133,12 +134,10 @@ function LoginPage({ onLogin }) {
 
     setLoading(true)
     try {
-      const user = await authenticate(identifier, password)
-      if (!user) {
-        setLoginError('Check your credentials before trying again.')
-        return
-      }
+      const user = await authenticate(identifier, password, remember)
       onLogin(user, remember)
+    } catch (error) {
+      setLoginError(error.message || 'Unable to sign in. Check your credentials and try again.')
     } finally {
       setLoading(false)
     }
@@ -167,7 +166,7 @@ function LoginPage({ onLogin }) {
           <p className="brand-description">Register vehicles, assign slots, and keep track of every parking session in one workspace.</p>
           <ParkingPreview />
         </div>
-        <p className="brand-footer">ATTENDANT WORKSPACE</p>
+        <p className="brand-footer">PARKING OPERATIONS WORKSPACE</p>
       </section>
 
       <section className="auth-form-panel">
@@ -182,12 +181,13 @@ function LoginPage({ onLogin }) {
                 {loginError}
               </div>
             )}
+            {apiUnavailable && <div className="login-alert" role="status">ParkFlow API is unavailable. Start the backend and verify VITE_API_BASE_URL.</div>}
             {helpMessage && <p className="help-message" role="status">{helpMessage}</p>}
             <form onSubmit={handleSubmit} noValidate>
               <Input
                 id="identifier"
-                label="Email or phone"
-                placeholder="Enter your email or phone"
+                label="Work email"
+                placeholder="Enter your work email"
                 value={identifier}
                 onChange={updateIdentifier}
                 autoComplete="username"
@@ -240,19 +240,22 @@ function NavigationItem({ item, active, onClick }) {
   )
 }
 
-function Sidebar({ user, location, activePage, onNavigate, onLogout, open, onClose }) {
-  const items = navigationByRole[user.role]
+function Sidebar({ user, location, activePage, onNavigate, onLogout, open, onClose, apiStatus }) {
+  const items = navigationByRole[user.role] || navigationByRole.ATTENDANT
 
   return (
     <>
       {open && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={onClose} />}
       <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
         <div className="sidebar-brand"><Brand /></div>
-        <button className="location-switcher" type="button" onClick={() => onNavigate('Locations')}>
+        {items.some((item) => item.label === 'Locations') ? <button className="location-switcher" type="button" onClick={() => onNavigate('Locations')}>
           <span className="location-icon"><Icon name="map" size={16} /></span>
           <span><strong>{location.name}</strong><small>{location.city}</small></span>
           <Icon name="chevron" size={14} />
-        </button>
+        </button> : <div className="location-switcher" aria-label="Assigned facility">
+          <span className="location-icon"><Icon name="map" size={16} /></span>
+          <span><strong>{location.name}</strong><small>{location.city}</small></span>
+        </div>}
         <p className="nav-section-label">OPERATIONS</p>
         <nav className="main-navigation" aria-label="Main navigation">
           {items.map((item) => (
@@ -268,7 +271,7 @@ function Sidebar({ user, location, activePage, onNavigate, onLogout, open, onClo
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="system-status"><span /> All systems operational</div>
+          <div className="system-status"><span /> {apiStatus ? 'All systems operational' : 'API connection unavailable'}</div>
           <button className="sidebar-logout" type="button" onClick={onLogout}><Icon name="logout" size={17} /> Sign out</button>
         </div>
       </aside>
@@ -300,7 +303,7 @@ function MobileNav({ user, activePage, onNavigate }) {
     'Register vehicle': 'Entry',
     'Active sessions': 'Sessions',
   }
-  const roleItems = new Map(navigationByRole[user.role].map((item) => [item.label, item]))
+  const roleItems = new Map((navigationByRole[user.role] || []).map((item) => [item.label, item]))
   const shortcuts = ['Dashboard', 'Parking spaces', 'Register vehicle', 'Active sessions']
     .filter((label) => roleItems.has(label))
     .map((label) => roleItems.get(label))
@@ -323,26 +326,41 @@ function MobileNav({ user, activePage, onNavigate }) {
 }
 
 function ParkFlowApp() {
-  const [user, setUser] = useState(() => getRememberedUser())
+  const [user, setUser] = useState(null)
+  const [sessionReady, setSessionReady] = useState(false)
   const [activePage, setActivePage] = useState('Dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [exitSession, setExitSession] = useState(null)
-  const { activeLocation, setActiveLocation } = useParking()
+  const { activeLocation, setActiveLocation, error: dataError, loading: dataLoading, refresh } = useParking()
+
+  useEffect(() => {
+    let mounted = true
+    restoreSession().then((restored) => {
+      if (mounted) { setUser(restored); setSessionReady(true); if (restored) refresh() }
+    })
+    return () => { mounted = false }
+  }, [refresh])
+
+  useEffect(() => {
+    const onAuthChange = () => {
+      if (!getToken()) setUser(null)
+    }
+    window.addEventListener('parkflow-auth-change', onAuthChange)
+    return () => window.removeEventListener('parkflow-auth-change', onAuthChange)
+  }, [])
 
   useEffect(() => {
     document.title = user ? `${activePage} | ParkFlow` : 'ParkFlow | Sign in'
   }, [activePage, user])
 
-  function handleLogin(nextUser, shouldRemember) {
-    if (shouldRemember) rememberUser(nextUser)
-    else forgetUser()
+  function handleLogin(nextUser) {
     setUser(nextUser)
     setActivePage('Dashboard')
   }
 
-  function handleLogout() {
-    forgetUser()
+  async function handleLogout() {
+    await logout()
     setUser(null)
     setActivePage('Dashboard')
     setMenuOpen(false)
@@ -366,6 +384,7 @@ function ParkFlowApp() {
     setProfileOpen(false)
   }
 
+  if (!sessionReady) return <main className="auth-layout"><section className="auth-form-panel"><div className="auth-form-content">Connecting to ParkFlow…</div></section></main>
   if (!user) return <LoginPage onLogin={handleLogin} />
 
   return (
@@ -378,6 +397,7 @@ function ParkFlowApp() {
         onLogout={handleLogout}
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
+        apiStatus={!dataError && !dataLoading}
       />
       <div className="workspace-main">
         <Topbar
@@ -393,20 +413,22 @@ function ParkFlowApp() {
           </div>
         )}
         <main className="page-content">
+          {dataError && <div className="login-alert" role="alert">{dataError} <button type="button" className="text-button" onClick={refresh}>Retry</button></div>}
+          {!dataError && dataLoading && <div className="inline-notice" role="status">Refreshing live ParkFlow data…</div>}
           {activePage === 'Dashboard' || activePage === 'Overview' ? (
             <DashboardPage user={user} onNavigate={navigatePage} onProcessExit={openExit} onRegister={openRegistration} />
           ) : activePage === 'Parking spaces' ? (
-            <ParkingSpacesPage onProcessExit={openExit} onRegister={openRegistration} />
+            <ParkingSpacesPage role={user.role} onProcessExit={openExit} onRegister={openRegistration} />
           ) : activePage === 'Register vehicle' ? (
             <RegisterVehiclePage onCancel={() => navigatePage('Dashboard')} onViewSessions={() => navigatePage('Active sessions')} />
           ) : activePage === 'Active sessions' ? (
-            <ActiveSessionsPage onProcessExit={openExit} onRegister={openRegistration} />
+            <ActiveSessionsPage role={user.role} onProcessExit={openExit} onRegister={openRegistration} />
           ) : activePage === 'Process exit' ? (
             <ProcessExitPage initialSession={exitSession} onNavigate={navigatePage} />
           ) : activePage === 'Activity log' ? (
             <ActivityLogPage />
           ) : activePage === 'Locations' ? (
-            <LocationsPage onSwitchLocation={(locationId) => { setActiveLocation(locationId); navigatePage('Dashboard') }} />
+            <LocationsPage onSwitchLocation={(locationId) => { setActiveLocation(locationId); refresh(); navigatePage('Dashboard') }} />
           ) : activePage === 'Reports' ? (
             <ReportsPage />
           ) : activePage === 'Team & access' ? (

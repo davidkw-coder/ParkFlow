@@ -1,0 +1,624 @@
+{
+  "info": {
+    "name": "ParkFlow Vehicle Registration and Sessions",
+    "description": "Part 5 vehicle registration and active-session API checks. No request completes a session or processes a payment. Set the attendant token and facility/slot variables for your database before running.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Register a vehicle successfully",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"registration_number\": \"{{registrationNumber}}\",\n  \"vehicle_type\": \"CAR\",\n  \"phone_number\": \"0780000000\",\n  \"facility_id\": \"{{facilityId}}\",\n  \"slot_id\": \"{{slotId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Vehicle registration returns 201', () => pm.response.to.have.status(201));",
+              "var data = pm.response.json().data;",
+              "pm.test('An active session and occupied slot are returned', () => {",
+              "  pm.expect(data.vehicle.registration_number).to.eql(pm.collectionVariables.get('registrationNumber'));",
+              "  pm.expect(data.session.status).to.eql('ACTIVE');",
+              "  pm.expect(data.session.ticket_number).to.match(/^PF-\\d{8}-[A-F0-9]{12}$/);",
+              "  pm.expect(data.slot.status).to.eql('OCCUPIED');",
+              "});",
+              "pm.collectionVariables.set('vehicleId', data.vehicle.id);",
+              "pm.collectionVariables.set('sessionId', data.session.id);",
+              "pm.collectionVariables.set('ticketNumber', data.session.ticket_number);",
+              "pm.collectionVariables.set('slotNumber', data.slot.slot_number);",
+              "pm.collectionVariables.set('occupiedSlotId', data.slot.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Registration requires authentication",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"NOAUTH1\", \"vehicle_type\": \"CAR\", \"facility_id\": \"{{facilityId}}\", \"slot_id\": \"{{slotId}}\" }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated registration returns 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Reject invalid registration data",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"!!!\", \"vehicle_type\": \"PLANE\", \"facility_id\": 0, \"slot_id\": 0 }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Invalid registration returns 400', () => pm.response.to.have.status(400));",
+              "pm.test('Validation uses the standard error shape', () => pm.expect(pm.response.json().success).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Reject an unknown facility ID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"BADFAC1\", \"vehicle_type\": \"CAR\", \"facility_id\": \"{{invalidFacilityId}}\", \"slot_id\": \"{{slotId}}\" }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unknown facility returns 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Reject an unknown slot ID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"BADSLOT1\", \"vehicle_type\": \"CAR\", \"facility_id\": \"{{facilityId}}\", \"slot_id\": \"{{invalidSlotId}}\" }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unknown slot returns 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Reject registration at an unauthorized facility",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"NOACCESS1\", \"vehicle_type\": \"CAR\", \"facility_id\": \"{{unauthorizedFacilityId}}\", \"slot_id\": \"{{unauthorizedSlotId}}\" }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unassigned facility returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Reject an occupied slot",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"OCCUPIED1\", \"vehicle_type\": \"CAR\", \"facility_id\": \"{{facilityId}}\", \"slot_id\": \"{{occupiedSlotId}}\" }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Occupied slot returns 409', () => pm.response.to.have.status(409));",
+              "pm.test('Response identifies the occupied slot', () => pm.expect(pm.response.json().message).to.include('occupied'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Reject a maintenance slot",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"MAINTAIN1\", \"vehicle_type\": \"CAR\", \"facility_id\": \"{{facilityId}}\", \"slot_id\": \"{{maintenanceSlotId}}\" }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Maintenance slot returns 409', () => pm.response.to.have.status(409));",
+              "pm.test('Response identifies maintenance state', () => pm.expect(pm.response.json().message).to.include('maintenance'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Reject a duplicate active vehicle",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"{{registrationNumber}}\", \"vehicle_type\": \"CAR\", \"facility_id\": \"{{facilityId}}\", \"slot_id\": \"{{duplicateSlotId}}\" }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate active vehicle returns 409', () => pm.response.to.have.status(409));",
+              "pm.test('Response identifies the active session conflict', () => pm.expect(pm.response.json().message).to.include('active parking session'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Verify the registration created a session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/{{sessionId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Session is retrievable', () => pm.response.to.have.status(200));",
+              "pm.test('Session ticket matches the registration', () => pm.expect(pm.response.json().data.ticket_number).to.eql(pm.collectionVariables.get('ticketNumber')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Verify the slot is occupied",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/slots/{{occupiedSlotId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Slot is retrievable', () => pm.response.to.have.status(200));",
+              "pm.test('Slot status changed to OCCUPIED', () => pm.expect(pm.response.json().data.status).to.eql('OCCUPIED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Failed registration leaves no partial records",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"registration_number\": \"{{rollbackRegistration}}\", \"vehicle_type\": \"CAR\", \"facility_id\": \"{{facilityId}}\", \"slot_id\": \"{{invalidSlotId}}\" }"
+        },
+        "url": "{{baseUrl}}/vehicles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Invalid-slot registration fails', () => pm.response.to.have.status(404));",
+              "const baseUrl = pm.collectionVariables.get('baseUrl');",
+              "const token = pm.collectionVariables.get('token');",
+              "const registration = encodeURIComponent(pm.collectionVariables.get('rollbackRegistration'));",
+              "const headers = { Authorization: `Bearer ${token}` };",
+              "pm.sendRequest({ url: `${baseUrl}/vehicles?registration_number=${registration}`, method: 'GET', header: headers }, (error, response) => {",
+              "  pm.test('Failed registration did not persist a vehicle', () => {",
+              "    pm.expect(error).to.equal(null);",
+              "    pm.expect(response.json().data.items).to.have.length(0);",
+              "  });",
+              "});",
+              "pm.sendRequest({ url: `${baseUrl}/sessions/search?q=${registration}`, method: 'GET', header: headers }, (error, response) => {",
+              "  pm.test('Failed registration did not persist an active session', () => {",
+              "    pm.expect(error).to.equal(null);",
+              "    pm.expect(response.json().data.items).to.have.length(0);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Retrieve vehicles",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/vehicles?page=1&limit=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Vehicle list returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Vehicle list is paginated', () => {",
+              "  var data = pm.response.json().data;",
+              "  pm.expect(data.items).to.be.an('array');",
+              "  pm.expect(data.pagination.page).to.eql(1);",
+              "  const registrations = data.items.map((vehicle) => vehicle.registration_number);",
+              "  pm.expect(new Set(registrations).size).to.eql(registrations.length);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Retrieve a vehicle and its history",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/vehicles/{{vehicleId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Vehicle details return 200', () => pm.response.to.have.status(200));",
+              "pm.test('Vehicle history is present', () => pm.expect(pm.response.json().data.parking_history.items).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. Retrieve active sessions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/active?facility_id={{facilityId}}&page=1&limit=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Active sessions return 200', () => pm.response.to.have.status(200));",
+              "pm.test('Sessions include vehicle, slot, facility, and attendant', () => {",
+              "  const session = pm.response.json().data.items[0];",
+              "  pm.expect(session).to.have.property('vehicle');",
+              "  pm.expect(session).to.have.property('slot');",
+              "  pm.expect(session).to.have.property('facility');",
+              "  pm.expect(session).to.have.property('attendant');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Search active sessions by registration number",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/search?q={{registrationNumber}}&facility_id={{facilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Registration search returns a match', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.items[0].vehicle.registration_number).to.eql(pm.collectionVariables.get('registrationNumber'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. Search active sessions by ticket number",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/search?q={{ticketNumber}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Ticket search returns the matching session', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.items[0].ticket_number).to.eql(pm.collectionVariables.get('ticketNumber'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. Search active sessions by slot number",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/search?q={{slotNumber}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Slot search returns the matching session', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().data.items[0].slot.slot_number).to.eql(pm.collectionVariables.get('slotNumber'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. Retrieve a session by ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/{{sessionId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Session detail returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Session detail includes the registered vehicle', () => pm.expect(pm.response.json().data.vehicle.registration_number).to.eql(pm.collectionVariables.get('registrationNumber')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20. Verify facility-level read restrictions",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/active?facility_id={{unauthorizedFacilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Filtering to an unassigned facility returns 403', () => pm.response.to.have.status(403));",
+              "const baseUrl = pm.collectionVariables.get('baseUrl');",
+              "const token = pm.collectionVariables.get('unauthorizedToken');",
+              "const sessionId = pm.collectionVariables.get('sessionId');",
+              "pm.sendRequest({ url: `${baseUrl}/sessions/${sessionId}`, method: 'GET', header: { Authorization: `Bearer ${token}` } }, (error, response) => {",
+              "  pm.test('Session from another facility is hidden as not found', () => {",
+              "    pm.expect(error).to.equal(null);",
+              "    pm.expect(response.code).to.eql(404);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "token",
+      "value": "your_attendant_access_token"
+    },
+    {
+      "key": "unauthorizedToken",
+      "value": "your_attendant_token_for_another_facility"
+    },
+    {
+      "key": "facilityId",
+      "value": "1"
+    },
+    {
+      "key": "slotId",
+      "value": "2"
+    },
+    {
+      "key": "occupiedSlotId",
+      "value": "2"
+    },
+    {
+      "key": "duplicateSlotId",
+      "value": "3"
+    },
+    {
+      "key": "maintenanceSlotId",
+      "value": "4"
+    },
+    {
+      "key": "unauthorizedFacilityId",
+      "value": "2"
+    },
+    {
+      "key": "unauthorizedSlotId",
+      "value": "8"
+    },
+    {
+      "key": "invalidFacilityId",
+      "value": "18446744073709551615"
+    },
+    {
+      "key": "invalidSlotId",
+      "value": "18446744073709551615"
+    },
+    {
+      "key": "registrationNumber",
+      "value": "RAB123A"
+    },
+    {
+      "key": "rollbackRegistration",
+      "value": "TRG987X"
+    },
+    {
+      "key": "vehicleId",
+      "value": ""
+    },
+    {
+      "key": "sessionId",
+      "value": ""
+    },
+    {
+      "key": "ticketNumber",
+      "value": ""
+    },
+    {
+      "key": "slotNumber",
+      "value": ""
+    }
+  ]
+}

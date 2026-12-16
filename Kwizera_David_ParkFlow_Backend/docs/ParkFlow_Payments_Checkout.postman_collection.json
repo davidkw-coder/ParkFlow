@@ -1,0 +1,560 @@
+{
+  "info": {
+    "name": "ParkFlow Checkout and Payments",
+    "description": "Part 6 checkout and payment API checks. Set assigned cashier/manager tokens, two different active session IDs, and a pending payment ID for confirmation/void examples. Cash payment completes its session; Mobile Money is simulated and may succeed or fail.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{cashierToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "cashierToken",
+      "value": ""
+    },
+    {
+      "key": "managerToken",
+      "value": ""
+    },
+    {
+      "key": "cashSessionId",
+      "value": ""
+    },
+    {
+      "key": "mobileSessionId",
+      "value": ""
+    },
+    {
+      "key": "invalidSessionId",
+      "value": "999999999"
+    },
+    {
+      "key": "pendingPaymentId",
+      "value": ""
+    },
+    {
+      "key": "voidPaymentId",
+      "value": ""
+    },
+    {
+      "key": "cashAmount",
+      "value": ""
+    },
+    {
+      "key": "mobileAmount",
+      "value": ""
+    },
+    {
+      "key": "cashPaymentId",
+      "value": ""
+    },
+    {
+      "key": "mobilePaymentId",
+      "value": ""
+    },
+    {
+      "key": "fromDate",
+      "value": "2000-01-01"
+    },
+    {
+      "key": "toDate",
+      "value": "2099-12-31"
+    },
+    {
+      "key": "mobilePaymentStatus",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Quote cash checkout",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/sessions/{{cashSessionId}}/checkout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Checkout quote returns 200', () => pm.response.to.have.status(200));",
+              "var data = pm.response.json().data;",
+              "pm.test('Quote includes fee, currency, and pricing rule', () => {",
+              "  pm.expect(data.parking_fee).to.be.a('string');",
+              "  pm.expect(data.currency).to.match(/^[A-Z]{3}$/);",
+              "  pm.expect(data.pricing_rule.id).to.be.a('number');",
+              "});",
+              "pm.collectionVariables.set('cashAmount', data.parking_fee);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Reject invalid payment amount",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"1.234\",\n  \"method\": \"CASH\"\n}"
+        },
+        "url": "{{baseUrl}}/payments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Invalid precision returns 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Reject unsupported payment method",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"{{cashAmount}}\",\n  \"method\": \"CARD\"\n}"
+        },
+        "url": "{{baseUrl}}/payments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unsupported method returns 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Record cash payment and complete session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"{{cashAmount}}\",\n  \"method\": \"CASH\"\n}"
+        },
+        "url": "{{baseUrl}}/payments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cash payment returns 201', () => pm.response.to.have.status(201));",
+              "var data = pm.response.json().data;",
+              "pm.test('Payment succeeds and session completes', () => {",
+              "  pm.expect(data.payment.status).to.eql('SUCCESS');",
+              "  pm.expect(data.session.status).to.eql('COMPLETED');",
+              "  pm.expect(data.slot.status).to.eql('AVAILABLE');",
+              "});",
+              "pm.collectionVariables.set('cashPaymentId', data.payment.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Reject duplicate payment after completion",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"{{cashAmount}}\",\n  \"method\": \"CASH\"\n}"
+        },
+        "url": "{{baseUrl}}/payments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Completed session cannot be paid twice', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Get cash payment",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/payments/{{cashPaymentId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Payment detail returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Payment reference is present', () => pm.expect(pm.response.json().data.payment_reference).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Get cash receipt",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/payments/{{cashPaymentId}}/receipt"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Successful payment receipt returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Receipt includes payment and ticket identifiers', () => {",
+              "  pm.expect(pm.response.json().data.receipt_number).to.be.a('string');",
+              "  pm.expect(pm.response.json().data.parking_ticket_number).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. List payments",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/payments?page=1&limit=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Payment list returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('List includes pagination', () => pm.expect(pm.response.json().data.pagination.page).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Filter payments by status and date",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/payments?status=SUCCESS&method=CASH&from={{fromDate}}&to={{toDate}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Filtered payment list returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Every result matches the requested filters', () => pm.response.json().data.items.forEach((item) => {",
+              "  pm.expect(item.status).to.eql('SUCCESS');",
+              "  pm.expect(item.payment_method).to.eql('CASH');",
+              "}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Quote separate Mobile Money session",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/sessions/{{mobileSessionId}}/checkout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Mobile Money checkout quote returns 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('mobileAmount', pm.response.json().data.parking_fee);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Submit simulated Mobile Money payment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{mobileSessionId}}\",\n  \"amount\": \"{{mobileAmount}}\",\n  \"method\": \"MOBILE_MONEY\"\n}"
+        },
+        "url": "{{baseUrl}}/payments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Simulated payment returns 201', () => pm.response.to.have.status(201));",
+              "var data = pm.response.json().data;",
+              "pm.test('Payment result and session state are consistent', () => {",
+              "  pm.expect(['SUCCESS', 'FAILED']).to.include(data.payment.status);",
+              "  pm.expect(data.session.status).to.eql(data.payment.status === 'SUCCESS' ? 'COMPLETED' : 'ACTIVE');",
+              "  pm.expect(data.slot.status).to.eql(data.payment.status === 'SUCCESS' ? 'AVAILABLE' : 'OCCUPIED');",
+              "});",
+              "pm.collectionVariables.set('mobilePaymentId', data.payment.id);",
+              "pm.collectionVariables.set('mobilePaymentStatus', data.payment.status);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Check Mobile Money receipt eligibility",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/payments/{{mobilePaymentId}}/receipt"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const status = pm.collectionVariables.get('mobilePaymentStatus');",
+              "pm.test('Receipt exists only when simulated payment succeeded', () => {",
+              "  pm.expect(pm.response.code).to.eql(status === 'SUCCESS' ? 200 : 409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Checkout requires authentication",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/sessions/{{cashSessionId}}/checkout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated checkout returns 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Payment creation requires authentication",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"1.00\",\n  \"method\": \"CASH\"\n}"
+        },
+        "url": "{{baseUrl}}/payments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated payment returns 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. Reject unknown session",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"session_id\": \"{{invalidSessionId}}\",\n  \"amount\": \"1.00\",\n  \"method\": \"CASH\"\n}"
+        },
+        "url": "{{baseUrl}}/payments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unknown session returns 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Reject reversed date range",
+      "request": {
+        "url": "{{baseUrl}}/payments?from=2026-12-31&to=2026-01-01",
+        "method": "GET"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Reversed date range returns 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. Cashier cannot confirm pending payments",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/payments/{{pendingPaymentId}}/confirm"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cashier confirmation is forbidden', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. Manager confirms a pending payment",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{managerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/payments/{{pendingPaymentId}}/confirm"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Manager confirms the prepared pending payment', () => pm.response.to.have.status(200));",
+              "pm.test('Confirmation completes the session', () => pm.expect(pm.response.json().data.payment.status).to.eql('SUCCESS'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. Manager voids a pending payment",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{managerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "url": "{{baseUrl}}/payments/{{voidPaymentId}}/void"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Manager voids the prepared pending payment', () => pm.response.to.have.status(200));",
+              "pm.test('Voided attempt leaves session active', () => {",
+              "  pm.expect(pm.response.json().data.payment.status).to.eql('VOIDED');",
+              "  pm.expect(pm.response.json().data.session.status).to.eql('ACTIVE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,452 @@
+{
+  "info": {
+    "name": "ParkFlow Dashboard, Reports, and Audit",
+    "description": "Part 7 reporting API checks. Create a Postman environment with baseUrl, ownerEmail, ownerPassword, ownerToken, managerToken, cashierToken, facilityId, cashierFacilityId, unauthorizedFacilityId, and userId. The OWNER login request stores ownerToken in the active environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{ownerToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Login as OWNER",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('OWNER login returns 200', () => pm.response.to.have.status(200));",
+              "var data = pm.response.json().data;",
+              "pm.test('Login returns an OWNER access token', () => {",
+              "  pm.expect(data.user.role).to.eql('OWNER');",
+              "  pm.expect(data.accessToken).to.be.a('string');",
+              "});",
+              "pm.environment.set('ownerToken', data.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Get organization dashboard overview",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/overview"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Dashboard overview returns 200', () => pm.response.to.have.status(200));",
+              "var data = pm.response.json().data;",
+              "pm.test('Dashboard includes live parking, session, vehicle, and revenue statistics', () => {",
+              "  pm.expect(data.parking.total_slots).to.be.a('number');",
+              "  pm.expect(data.sessions.active_sessions).to.be.a('number');",
+              "  pm.expect(data.vehicles.registered_today).to.be.a('number');",
+              "  pm.expect(data.revenue.successful_payments).to.be.a('number');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Get dashboard for one facility",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/overview?facility_id={{facilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Facility dashboard returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Facility dashboard exposes slot statistics', () => pm.expect(pm.response.json().data.parking.total_slots).to.be.a('number'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Get revenue report",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/revenue"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Revenue report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Revenue uses exact decimal text and grouped results', () => {",
+              "  pm.expect(pm.response.json().data.total_successful_revenue).to.match(/^\\d+\\.\\d{2}$/);",
+              "  pm.expect(pm.response.json().data.by_payment_method).to.be.an('array');",
+              "  pm.expect(pm.response.json().data.by_date).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Filter revenue by date",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/revenue?start_date={{startDate}}&end_date={{endDate}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Date-filtered revenue report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Date-filtered report includes date groups', () => pm.expect(pm.response.json().data.by_date).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Filter revenue by payment method",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/revenue?payment_method=CASH"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Payment-method revenue report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Only CASH appears in method groups', () => pm.response.json().data.by_payment_method.forEach((row) => pm.expect(row.payment_method).to.eql('CASH')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Get parking sessions report",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/sessions?start_date={{startDate}}&end_date={{endDate}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Sessions report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Sessions report includes counts and paginated records', () => {",
+              "  pm.expect(pm.response.json().data.status_counts).to.have.property('completed');",
+              "  pm.expect(pm.response.json().data.items).to.be.an('array');",
+              "  pm.expect(pm.response.json().data.pagination).to.have.property('total_pages');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Filter sessions by status",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/sessions?status=COMPLETED&limit=10"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status-filtered sessions report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Every session matches COMPLETED', () => pm.response.json().data.items.forEach((item) => pm.expect(item.status).to.eql('COMPLETED')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Get vehicle registration report",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/vehicles?start_date={{startDate}}&end_date={{endDate}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Vehicle report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Vehicle registration counts and timestamps are returned', () => {",
+              "  pm.expect(pm.response.json().data.registrations_by_vehicle_type).to.be.an('array');",
+              "  pm.response.json().data.items.forEach((item) => pm.expect(item.registered_at).to.match(/Z$/));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Filter vehicles by type",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/vehicles?vehicle_type=CAR&limit=10"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Vehicle-type report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Every registration is a CAR', () => pm.response.json().data.items.forEach((item) => pm.expect(item.vehicle_type).to.eql('CAR')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Get current occupancy report",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/occupancy?facility_id={{facilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Occupancy report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Report identifies current-only occupancy', () => {",
+              "  pm.expect(pm.response.json().data.current_snapshot).to.eql(true);",
+              "  pm.expect(pm.response.json().data.historical_data_available).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Get audit logs",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/audit-logs?limit=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Audit log list returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Audit records include actions and timestamps', () => pm.response.json().data.items.forEach((item) => {",
+              "  pm.expect(item.action).to.be.a('string');",
+              "  pm.expect(item.created_at).to.match(/Z$/);",
+              "}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Filter audit logs by user",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{managerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "url": "{{baseUrl}}/audit-logs?user_id={{userId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('User-filtered audit list returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Every record matches the user filter', () => pm.response.json().data.items.forEach((item) => pm.expect(String(item.user_id)).to.eql(String(pm.environment.get('userId')))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Filter audit logs by facility",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{managerToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "url": "{{baseUrl}}/audit-logs?facility_id={{facilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Facility-filtered audit list returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Every record belongs to the selected facility', () => pm.response.json().data.items.forEach((item) => pm.expect(String(item.facility_id)).to.eql(String(pm.environment.get('facilityId')))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. Deny cashier access to an unassigned facility",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{cashierToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/overview?facility_id={{unauthorizedFacilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unassigned facility access returns 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Ensure cashier audit request remains facility-scoped",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{cashierToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "url": "{{baseUrl}}/audit-logs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Scoped audit list returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Cashier cannot see organization-wide or unassigned facility history', () => pm.response.json().data.items.forEach((item) => {",
+              "  pm.expect(String(item.facility_id)).to.eql(String(pm.environment.get('cashierFacilityId')));",
+              "}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. Reject invalid date range",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/revenue?start_date=2099-12-31&end_date=2000-01-01"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Reversed date range returns 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. Check report pagination",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/reports/sessions?page=2&limit=5"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Paginated sessions report returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Pagination reflects the requested page and limit', () => {",
+              "  pm.expect(pm.response.json().data.pagination.page).to.eql(2);",
+              "  pm.expect(pm.response.json().data.pagination.limit).to.eql(5);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api",
+      "type": "string"
+    }
+  ]
+}
