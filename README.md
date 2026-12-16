@@ -51,6 +51,17 @@ The frontend default is `VITE_API_BASE_URL=http://localhost:5000/api`; it expect
 
 Create an active OWNER account using the backend's documented secure owner bootstrap process. Additional accounts are managed through the backend registration endpoint. There are no frontend demo credentials.
 
+### Local attendant account
+
+The local development database has a provisioned attendant account:
+
+- **Email:** `attendant@parkflow.example.com`
+- **Role:** `ATTENDANT`
+- **Facility:** Harbor Center
+- **Password:** stored only in the ignored local file `Kwizera_David_ParkFlow_Backend/LOCAL_ATTENDANT_CREDENTIALS.txt`; it is not included in Git or this README.
+
+This account belongs only to the local database used for development. Provision a separate account in any other environment through the authorized registration process.
+
 ## Verification
 
 From `frontend/`, run `pnpm build` and `pnpm lint`. Backend automated and database integration commands are documented in [the backend README](./Kwizera_David_ParkFlow_Backend/README.md).

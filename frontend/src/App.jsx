@@ -137,7 +137,9 @@ function LoginPage({ onLogin }) {
       const user = await authenticate(identifier, password, remember)
       onLogin(user, remember)
     } catch (error) {
-      setLoginError(error.message || 'Unable to sign in. Check your credentials and try again.')
+      setLoginError(error.status === 401
+        ? 'Invalid email or password. Sign-in requires an active account registered in the ParkFlow backend; frontend demo credentials are not accepted.'
+        : error.message || 'Unable to sign in. Check your credentials and try again.')
     } finally {
       setLoading(false)
     }
