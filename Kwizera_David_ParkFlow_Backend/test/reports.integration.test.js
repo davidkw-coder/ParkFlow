@@ -3,30 +3,32 @@ import { readFile } from 'node:fs/promises';
 import bcrypt from 'bcryptjs';
 import { test } from 'node:test';
 import mysql from 'mysql2/promise';
+import { getTestDatabaseConfig } from '../scripts/testDatabase.js';
 
 const enabled = process.env.RUN_REPORT_DB_TESTS === '1';
 
 test('dashboard, reports, and audit retrieval are scoped and database-driven', {
   skip: !enabled,
+  timeout: 120_000,
 }, async (t) => {
-  const databaseName = `parkflow_reports_test_${process.pid}`;
-  process.env.DB_NAME = databaseName;
+  const testDatabase = getTestDatabaseConfig('reports');
+  const databaseName = testDatabase.database;
   process.env.JWT_SECRET = 'reports-integration-secret-with-at-least-32-bytes';
 
-  const { config } = await import('../src/config/env.js');
-  const { database, ...connectionConfig } = config.database;
   const admin = await mysql.createConnection({
-    ...connectionConfig,
+    ...testDatabase.connection,
     multipleStatements: true,
   });
   let server;
   let pool;
+  let databaseCreated = false;
 
   try {
     await admin.query("SET time_zone = '+00:00'");
     await admin.query(
       `CREATE DATABASE \`${databaseName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     );
+    databaseCreated = true;
     const schema = (await readFile(new URL('../database/parkflow.sql', import.meta.url), 'utf8'))
       .replaceAll('parkflow_db', databaseName);
     await admin.query(schema);
@@ -405,7 +407,10 @@ test('dashboard, reports, and audit retrieval are scoped and database-driven', {
     if (pool) {
       await pool.end();
     }
-    await admin.query(`DROP DATABASE IF EXISTS \`${databaseName}\``);
-    await admin.end();
+    try {
+      if (databaseCreated) await admin.query(`DROP DATABASE \`${databaseName}\``);
+    } finally {
+      await admin.end();
+    }
   }
 });

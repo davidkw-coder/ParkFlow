@@ -25,6 +25,33 @@ Requirements: Node.js 20+ and a MySQL 8.0.16+ server (or a compatible MariaDB se
 
 The server checks the JWT configuration and MySQL connection before listening on `PORT`.
 
+On Windows/XAMPP, see [database/README.md](./database/README.md#windows-11-with-xampp) for instructions to start MySQL, verify its port, import a fresh schema safely, configure `.env`, and check `/api/health`. The backend reads `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`; it does not assume that XAMPP is running or that its root credentials apply.
+
+## Part 8 readiness and deployment
+
+The API is configured through `.env`; `.env` files and dependencies are ignored by Git. Set `NODE_ENV=production`, `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, a randomly generated `JWT_SECRET` of at least 32 bytes, `JWT_EXPIRES_IN`, and `CLIENT_URL` to the exact deployed frontend origin. `CLIENT_URL` accepts a comma-separated list of exact trusted origins. Helmet supplies HTTP security headers; an explicit CORS allowlist, a 16 KB JSON limit, and login/registration rate limits are also configured. Run behind HTTPS at the hosting platform or reverse proxy. Do not enable Express proxy trust until the trusted proxy topology is known.
+
+The health endpoint is `GET /api/health`; it returns HTTP 200 when MySQL answers `SELECT 1` and 503 otherwise. API documentation is in [`docs/openapi.yaml`](./docs/openapi.yaml); frontend setup and current data-shape differences are in [`docs/FRONTEND_INTEGRATION.md`](./docs/FRONTEND_INTEGRATION.md). Five Postman collections are under `docs/`, use a `baseUrl` variable, and have been executed with Newman on an isolated test database. See [`docs/FINAL_VERIFICATION_REPORT.md`](./docs/FINAL_VERIFICATION_REPORT.md). Import schema updates from `database/migrations/` only against a reviewed database; the vehicle timestamp index and unique payment-reference migrations are intended for existing deployments.
+
+The test command is `pnpm test`. It runs Node's built-in test runner. MySQL suites skip in the default run; use `pnpm test:integration` with `TEST_DB_*` configured to run the payment suite with both Mobile Money outcomes and the dashboard/report suite against uniquely named disposable schemas. `pnpm test:postman` seeds another disposable schema and executes all five collections with Newman. Both commands require a MySQL account that can create/drop databases matching only the `parkflow_test_db_*` prefix. Do not point these variables at production data. Run `pnpm docs:validate` to validate OpenAPI and compare documented routes/methods to the required backend route list.
+
+## Project layout
+
+```text
+src/config/       environment and MySQL pool
+src/controllers/  HTTP handlers
+src/middleware/   authentication, roles, validation, errors
+src/routes/       REST endpoints
+src/services/     database-backed business operations
+src/utils/        fee, token, validation, transaction helpers
+database/         schema and migrations
+docs/             OpenAPI, integration notes, Postman collections
+test/             unit/API and optional MySQL integration tests
+scripts/          local OWNER bootstrap
+```
+
+There is no deployment URL yet. See [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md). Deployment remains a hosting and MySQL provisioning step; after setting production environment variables, apply the schema/migrations, provision an OWNER securely, start with `pnpm start`, and verify `/api/health`. The five collections have been executed with Newman against an isolated MariaDB test server; see [`docs/FINAL_VERIFICATION_REPORT.md`](./docs/FINAL_VERIFICATION_REPORT.md). Logout is stateless and does not revoke issued JWTs. Mobile Money is simulated; image upload, frontend adapter integration, shared distributed rate-limit storage, and token revocation are not implemented.
+
 ## Initial OWNER account
 
 The SQL file deliberately creates no users or example credentials. Before using protected registration, create the first OWNER from a trusted local terminal after configuring the database:
@@ -155,16 +182,16 @@ See [`docs/DASHBOARD_REPORTS_AUDIT.md`](./docs/DASHBOARD_REPORTS_AUDIT.md) for c
 
 Import [`docs/ParkFlow_Authentication.postman_collection.json`](./docs/ParkFlow_Authentication.postman_collection.json). Set the collection variables for `baseUrl`, the provisioned owner/manager/cashier credentials, active facility IDs, and an unassigned facility ID. Run the corresponding login requests before requests that need `accessToken`, `managerToken`, or `cashierToken`.
 
-For the expired-token case, set `expiredToken` to a correctly signed JWT whose `exp` is in the past, created with the local `JWT_SECRET`; do not put that secret into the collection. The collection asserts responses but does not claim that its requests have been run.
+For the expired-token case, set `expiredToken` to a correctly signed JWT whose `exp` is in the past, created with the local `JWT_SECRET`; do not put that secret into the collection. This collection has been executed against the isolated database as recorded in the final verification report.
 
 `pnpm test` runs unit and HTTP-level checks that do not need MySQL. Login with an existing user, registration, `/me` with a valid token, and the bootstrap process require a reachable database and were not integration-tested unless you run them locally.
 
-Import [`docs/ParkFlow_Facilities_Slots.postman_collection.json`](./docs/ParkFlow_Facilities_Slots.postman_collection.json) to exercise facilities and slots. Set owner/attendant tokens, an assigned facility ID, and a different unauthorized facility/slot ID. The collection includes request assertions but does not imply Postman requests were executed.
+Import [`docs/ParkFlow_Local.postman_environment.json`](./docs/ParkFlow_Local.postman_environment.json), fill local test credentials and IDs, then run the five `ParkFlow_*.postman_collection.json` collections in the order listed in [`docs/FINAL_VERIFICATION_REPORT.md`](./docs/FINAL_VERIFICATION_REPORT.md). Never store production secrets in an exported environment. For the automated disposable-database run, configure `TEST_DB_*` and use `pnpm test:postman`.
 
 Import [`docs/ParkFlow_Vehicle_Registration_Sessions.postman_collection.json`](./docs/ParkFlow_Vehicle_Registration_Sessions.postman_collection.json) for vehicle and session requests. Set `token` to an assigned ATTENDANT token, `unauthorizedToken` to an attendant assigned to a different facility, and update the facility, available-slot, maintenance-slot, and unauthorized-facility variables for the target database. The successful registration request stores the returned vehicle, session, ticket, and slot identifiers for later requests. The collection includes assertions but does not imply its requests were run.
 
 Import [`docs/ParkFlow_Payments_Checkout.postman_collection.json`](./docs/ParkFlow_Payments_Checkout.postman_collection.json) for checkout and payment checks. Set `cashierToken`, `managerToken`, active session IDs, and the expected quote amounts for the target database. A successful cash payment completes its session, so run validation requests first and use a separate active session for the Mobile Money case. The pending confirm/void examples require a pending payment created by an asynchronous test workflow. Collection scripts assert response shapes; importing the collection does not execute its requests.
 
-Run `pnpm test` for unit and HTTP-level checks that do not require MySQL. The isolated payment integration tests are opt-in and use a temporary schema; run them with `RUN_PAYMENT_DB_TESTS=1` and a test database account configured in the environment. The integration suite was verified with the simulator set to both `100` and `0`. Do not point test setup at a production database.
+Run `pnpm test` for unit and HTTP-level checks that do not require MySQL. Run `pnpm test:integration` with explicit `TEST_DB_*` settings to exercise temporary schemas. The runner verifies a disposable `parkflow_test_db` target and executes the payment suite with the simulator set to both `100` and `0`. Do not point test setup at a production database.
 
 The isolated Part 7 database tests are also opt-in: set `RUN_REPORT_DB_TESTS=1` and run `pnpm exec node --test test/reports.integration.test.js`. They create and drop a temporary schema and require a non-production MySQL user with database creation privileges.

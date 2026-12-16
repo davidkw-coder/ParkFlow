@@ -6,24 +6,62 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000/api" },
-    { "key": "ownerToken", "value": "" },
-    { "key": "attendantToken", "value": "" },
-    { "key": "facilityId", "value": "1" },
-    { "key": "unauthorizedFacilityId", "value": "" },
-    { "key": "newFacilityId", "value": "" },
-    { "key": "slotId", "value": "" },
-    { "key": "unauthorizedSlotId", "value": "" },
-    { "key": "newFacilityName", "value": "" },
-    { "key": "slotNumber", "value": "" },
-    { "key": "updatedSlotNumber", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    },
+    {
+      "key": "attendantToken",
+      "value": ""
+    },
+    {
+      "key": "facilityId",
+      "value": "1"
+    },
+    {
+      "key": "unauthorizedFacilityId",
+      "value": ""
+    },
+    {
+      "key": "newFacilityId",
+      "value": ""
+    },
+    {
+      "key": "slotId",
+      "value": ""
+    },
+    {
+      "key": "unauthorizedSlotId",
+      "value": ""
+    },
+    {
+      "key": "newFacilityName",
+      "value": ""
+    },
+    {
+      "key": "slotNumber",
+      "value": ""
+    },
+    {
+      "key": "updatedSlotNumber",
+      "value": ""
+    }
   ],
   "item": [
     {
       "name": "Retrieve all authorized facilities",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/facilities"
       },
       "event": [
@@ -43,7 +81,12 @@
       "name": "Retrieve a facility by ID",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/facilities/{{facilityId}}"
       },
       "event": [
@@ -81,7 +124,12 @@
       "name": "Attempt to access an unauthorized facility",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/facilities/{{unauthorizedFacilityId}}"
       },
       "event": [
@@ -123,13 +171,23 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"name\": \"{{newFacilityName}}\",\n  \"location\": \"Test District\",\n  \"address\": \"1 Test Road\",\n  \"description\": \"Temporary facility for API testing.\",\n  \"total_capacity\": 4\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/facilities"
       }
@@ -139,13 +197,23 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{attendantToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{attendantToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"name\": \"Unauthorized Facility\",\n  \"location\": \"Test District\",\n  \"total_capacity\": 4\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/facilities"
       },
@@ -166,13 +234,23 @@
       "request": {
         "method": "PUT",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"location\": \"Updated Test District\",\n  \"total_capacity\": 4\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/facilities/{{newFacilityId}}"
       },
@@ -193,13 +271,23 @@
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"is_active\": false\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/facilities/{{newFacilityId}}/status"
       },
@@ -220,13 +308,23 @@
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"is_active\": true\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/facilities/{{newFacilityId}}/status"
       },
@@ -246,7 +344,12 @@
       "name": "Retrieve all parking slots",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/slots"
       },
       "event": [
@@ -266,7 +369,12 @@
       "name": "Filter slots by facility",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/slots?facility_id={{newFacilityId}}"
       },
       "event": [
@@ -285,7 +393,12 @@
       "name": "Filter slots by facility and status",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/slots?facility_id={{newFacilityId}}&status=AVAILABLE"
       },
       "event": [
@@ -305,7 +418,12 @@
       "name": "Filter slots by AVAILABLE status",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/slots?status=AVAILABLE"
       },
       "event": [
@@ -325,7 +443,12 @@
       "name": "Filter slots by OCCUPIED status",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/slots?status=OCCUPIED"
       },
       "event": [
@@ -345,7 +468,12 @@
       "name": "Retrieve slot availability",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/slots/availability?facility_id={{newFacilityId}}"
       },
       "event": [
@@ -389,13 +517,23 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"facility_id\": {{newFacilityId}},\n  \"slot_number\": \"{{slotNumber}}\",\n  \"slot_type\": \"STANDARD\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/slots"
       }
@@ -405,13 +543,23 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"facility_id\": {{newFacilityId}},\n  \"slot_number\": \"{{slotNumber}}\",\n  \"slot_type\": \"STANDARD\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/slots"
       },
@@ -431,7 +579,12 @@
       "name": "Retrieve a specific slot",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/slots/{{slotId}}"
       },
       "event": [
@@ -451,13 +604,23 @@
       "request": {
         "method": "PUT",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"slot_number\": \"{{updatedSlotNumber}}\",\n  \"slot_type\": \"EV\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/slots/{{slotId}}"
       },
@@ -487,13 +650,23 @@
       "request": {
         "method": "PATCH",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"status\": \"OCCUPIED\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
         "url": "{{baseUrl}}/slots/{{slotId}}/status"
       },
@@ -513,7 +686,12 @@
       "name": "Attempt to access an unauthorized slot",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
         "url": "{{baseUrl}}/slots/{{unauthorizedSlotId}}"
       },
       "event": [

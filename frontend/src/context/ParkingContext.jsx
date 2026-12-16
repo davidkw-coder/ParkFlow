@@ -1,454 +1,251 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
-import { locations as locationDefinitions, sampleVehiclesBySlot, vehicleCatalog } from '../data/mockData.js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { apiRequest, endpoint, getToken } from '../services/api.js'
 import { ParkingContext } from './parkingContext.js'
 
-const openHarborSlots = new Set(['A03', 'A04', 'A06', 'B02', 'B04', 'B06'])
-const seededTicketNumbers = new Set([1029, 1035, 1038, 1041, 1042, 1047, 1048])
-
-function pad(value) {
-  return String(value).padStart(2, '0')
+const displayTime = (value) => value ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(value)) : '—'
+const dateOnly = (value) => value ? new Date(value).toISOString().slice(0, 10) : ''
+const zoneFor = (label = '') => {
+  const prefix = label.match(/[A-Za-z]+/)?.[0]?.toUpperCase() || 'OTHER'
+  return { level: 'Facility', levelCode: 'FACILITY', zone: `Slot group ${prefix}`, zoneCode: prefix }
 }
 
-function formatDate(date) {
-  const year = date.getFullYear()
-  const month = pad(date.getMonth() + 1)
-  const day = pad(date.getDate())
-  return `${year}-${month}-${day}`
-}
-
-function formatTime(date) {
-  return new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(date)
-}
-
-function createSlots() {
-  return locationDefinitions.flatMap((location) => location.levels.flatMap((level) => (
-    level.zones.flatMap((zone, zoneIndex) => {
-      const labels = zone.labels || Array.from({ length: zone.total }, (_, index) => (
-        `${String.fromCharCode(65 + zoneIndex)}${pad(index + 1)}`
-      ))
-
-      return labels.map((label, index) => {
-        const isMapZone = zone.labels && level.code === 'L1' && zone.code === 'A'
-        const available = isMapZone
-          ? openHarborSlots.has(label)
-          : index < zone.available
-
-        return {
-          id: `${location.id}-${level.code}-${zone.code}-${label}`,
-          locationId: location.id,
-          label,
-          level: level.level,
-          levelCode: level.code,
-          zone: zone.name,
-          zoneCode: zone.code,
-          status: available ? 'AVAILABLE' : 'OCCUPIED',
-        }
-      })
-    })
-  )))
-}
-
-function makePlate(index) {
-  const prefixes = ['RAB', 'RAC', 'RAD', 'RAE', 'RAF', 'RAG', 'RAH', 'RAJ']
-  const suffix = String.fromCharCode(65 + (Math.floor(index / prefixes.length) % 26))
-  return `${prefixes[index % prefixes.length]} ${String(100 + index).padStart(3, '0')} ${suffix}`
-}
-
-function createSession(slot, index, now) {
-  const sample = sampleVehiclesBySlot[slot.id]
-  const minutesAgo = sample?.minutesAgo ?? 150 + index * 3
-  const entryTimestamp = now.getTime() - minutesAgo * 60_000
-  const entryDate = new Date(entryTimestamp)
-  let ticketNumber = sample?.ticket ?? 700 + index
-
-  if (!sample) {
-    while (seededTicketNumbers.has(ticketNumber)) ticketNumber += 1
-  }
-
-  const vehicle = sample || vehicleCatalog[index % vehicleCatalog.length]
-  const ticket = `PF-${ticketNumber}`
-
-  return {
-    id: ticket,
-    ticketNumber: ticket,
-    licensePlate: sample?.plate ?? makePlate(index),
-    vehicleType: vehicle.type,
-    phoneNumber: '',
-    makeModel: vehicle.makeModel,
-    color: vehicle.color,
-    slotId: slot.id,
-    slotLabel: slot.label,
-    level: slot.level,
-    zone: slot.zone,
-    locationId: slot.locationId,
-    entryDate: formatDate(entryDate),
-    entryTime: formatTime(entryDate),
-    entryTimestamp,
-    minutesAgo,
-    status: 'ACTIVE',
-    vehiclePhoto: sample?.vehiclePhoto ?? '',
-  }
-}
-
-function createCompletedSessions(slots, now) {
-  const completed = []
-  let index = 0
-
-  for (const location of locationDefinitions) {
-    const availableSlots = slots.filter((slot) => (
-      slot.locationId === location.id && slot.status === 'AVAILABLE'
-    ))
-
-    for (let localIndex = 0; localIndex < 27; localIndex += 1) {
-      const slot = availableSlots[localIndex]
-      const durationMinutes = 35 + ((index * 17) % 195)
-      const daysAgo = 1 + (index % 6)
-      const exitTimestamp = now.getTime() - (index % 12) * 31 * 60_000
-      const entryTimestamp = exitTimestamp - durationMinutes * 60_000 - daysAgo * 24 * 60 * 60_000
-      const entry = new Date(entryTimestamp)
-      const exit = new Date(exitTimestamp)
-      const vehicle = vehicleCatalog[index % vehicleCatalog.length]
-      const ticket = `PF-${500 + index}`
-
-      completed.push({
-        id: ticket,
-        ticketNumber: ticket,
-        licensePlate: makePlate(500 + index),
-        vehicleType: vehicle.type,
-        phoneNumber: '',
-        makeModel: vehicle.makeModel,
-        color: vehicle.color,
-        slotId: slot.id,
-        slotLabel: slot.label,
-        level: slot.level,
-        zone: slot.zone,
-        locationId: slot.locationId,
-        entryDate: formatDate(entry),
-        entryTime: formatTime(entry),
-        entryTimestamp,
-        exitDate: formatDate(exit),
-        exitTime: formatTime(exit),
-        exitTimestamp,
-        durationMinutes,
-        fee: Math.ceil(durationMinutes / 60) * 4,
-        paymentMethod: ['Card terminal', 'Cash', 'Mobile wallet'][index % 3],
-        status: 'COMPLETED',
-        vehiclePhoto: '',
-      })
-      index += 1
-    }
-  }
-
-  return completed
-}
-
-function createActivity(type, session, timestamp, details = {}) {
-  const date = new Date(timestamp)
-  const location = locationDefinitions.find((item) => item.id === session.locationId)
-
-  return {
-    id: `activity-${type.replace(/\s+/g, '-').toLowerCase()}-${session.id}-${timestamp}`,
-    type,
-    licensePlate: session.licensePlate,
-    ticketNumber: session.ticketNumber,
-    slotId: session.slotId,
-    slotLabel: session.slotLabel,
-    level: session.level,
-    zone: session.zone,
-    locationId: session.locationId,
-    locationName: location?.name ?? 'Harbor Center',
-    source: details.source ?? (type === 'Vehicle exited' ? 'South exit' : 'Main entrance'),
-    attendant: details.attendant ?? 'Alex Morgan',
-    timestamp,
-    date: formatDate(date),
-    time: formatTime(date),
-  }
-}
-
-function createInitialState() {
-  const now = new Date()
-  const slots = createSlots()
-  const occupiedSlots = slots.filter((slot) => slot.status === 'OCCUPIED')
-  const activeSessions = occupiedSlots.map((slot, index) => createSession(slot, index, now))
-  const completedSessions = createCompletedSessions(slots, now)
-  const activities = []
-
-  for (const location of locationDefinitions) {
-    activeSessions
-      .filter((session) => session.locationId === location.id)
-      .forEach((session) => {
-        activities.push(createActivity('Vehicle entered', session, session.entryTimestamp))
-      })
-
-    completedSessions
-      .filter((session) => session.locationId === location.id)
-      .forEach((session) => {
-        activities.push(createActivity('Vehicle entered', session, session.entryTimestamp))
-        activities.push(createActivity('Vehicle exited', session, session.exitTimestamp))
-      })
-  }
-
-  const spaceUpdates = [
-    { slotId: 'harbor-L1-A-A06', attendant: 'Jamie Chen', minutesAgo: 12 },
-    { slotId: 'harbor-L1-A-A04', attendant: 'Jamie Chen', minutesAgo: 28 },
-    { slotId: 'harbor-L1-A-B04', attendant: 'Alex Morgan', minutesAgo: 46 },
-    { slotId: 'harbor-L1-A-B02', attendant: 'Jamie Chen', minutesAgo: 75 },
-    { slotId: 'juniper-L2-B-B03', attendant: 'Priya Shah', minutesAgo: 91 },
-    { slotId: 'juniper-L1-A-A03', attendant: 'Priya Shah', minutesAgo: 118 },
-    { slotId: 'westline-L3-B-B04', attendant: 'Jordan Lee', minutesAgo: 141 },
-    { slotId: 'westline-L1-C-C02', attendant: 'Jordan Lee', minutesAgo: 169 },
-  ]
-
-  spaceUpdates.forEach((update) => {
-    const slot = slots.find((item) => item.id === update.slotId)
-    if (!slot) return
-    const location = locationDefinitions.find((item) => item.id === slot.locationId)
-    const timestamp = now.getTime() - update.minutesAgo * 60_000
-    const date = new Date(timestamp)
-    activities.push({
-      id: `activity-space-${slot.id}`,
-      type: 'Space updated',
-      licensePlate: '',
-      ticketNumber: '',
-      slotId: slot.id,
-      slotLabel: slot.label,
-      level: slot.level,
-      zone: slot.zone,
-      locationId: slot.locationId,
-      locationName: location?.name ?? '',
-      source: slot.zone,
-      attendant: update.attendant,
-      timestamp,
-      date: formatDate(date),
-      time: formatTime(date),
-    })
+function mapFacility(facility, slots = []) {
+  const groups = new Map()
+  slots.forEach((slot) => {
+    const group = zoneFor(slot.slot_number)
+    if (!groups.has(group.zoneCode)) groups.set(group.zoneCode, { name: group.zone, code: group.zoneCode })
   })
-
+  const zones = [...groups.values()]
   return {
-    slots,
-    sessions: [...activeSessions, ...completedSessions],
-    activities: activities.sort((first, second) => second.timestamp - first.timestamp),
-    activeLocationId: 'harbor',
-    nextTicketNumber: 1049,
+    id: String(facility.id), databaseId: facility.id, name: facility.name,
+    city: facility.location || facility.address || '', address: facility.address || '',
+    type: 'Parking facility', total: slots.length,
+    available: slots.filter((slot) => slot.status === 'AVAILABLE').length,
+    occupied: slots.filter((slot) => slot.status === 'OCCUPIED').length,
+    levels: [{ level: 'Facility', code: 'FACILITY', zones }],
   }
 }
 
-function normalizePlate(plate) {
-  return plate.trim().replace(/[\s-]+/g, '').toUpperCase()
+function mapSlot(slot) {
+  const group = zoneFor(slot.slot_number)
+  return {
+    id: String(slot.id), databaseId: slot.id, facilityId: String(slot.facility_id),
+    label: slot.slot_number, level: group.level, levelCode: group.levelCode,
+    zone: group.zone, zoneCode: group.zoneCode, status: slot.status,
+    type: slot.slot_type,
+  }
 }
 
-function parkingReducer(state, action) {
-  if (action.type === 'set-location') {
-    if (!locationDefinitions.some((location) => location.id === action.locationId)) return state
-    return { ...state, activeLocationId: action.locationId }
+function mapSession(session, facilityById = new Map()) {
+  const entry = session.entry_time
+  const slot = session.slot || {}
+  const vehicle = session.vehicle || {}
+  const facility = session.facility || facilityById.get(String(session.facility_id)) || {}
+  const group = zoneFor(slot.slot_number)
+  const entryTimestamp = entry ? new Date(entry).getTime() : 0
+  return {
+    id: String(session.id), databaseId: session.id,
+    ticketNumber: session.ticket_number, licensePlate: vehicle.registration_number || session.registration_number || '',
+    vehicleType: vehicle.vehicle_type || session.vehicle_type || 'OTHER', makeModel: vehicle.vehicle_type || session.vehicle_type || 'Vehicle',
+    phoneNumber: vehicle.phone_number || '', vehiclePhoto: vehicle.photo_reference || '',
+    slotId: String(slot.id ?? session.slot_id), slotLabel: slot.slot_number || session.slot_number || '',
+    level: group.level, zone: group.zone, locationId: String(facility.id ?? session.facility_id),
+    facilityName: facility.name || session.facility_name || '',
+    entryDate: dateOnly(entry), entryTime: displayTime(entry), entryTimestamp,
+    exitDate: dateOnly(session.exit_time), exitTimestamp: session.exit_time ? new Date(session.exit_time).getTime() : null,
+    minutesAgo: entryTimestamp ? Math.max(0, Math.floor((Date.now() - entryTimestamp) / 60000)) : 0,
+    status: session.status, fee: Number(session.parking_fee || 0),
+    durationMinutes: Number(session.duration_minutes || 0), paymentMethod: session.payment_method || '',
   }
+}
 
-  if (action.type === 'register-vehicle') {
-    const plate = normalizePlate(action.session.licensePlate)
-    const slot = state.slots.find((item) => item.id === action.session.slotId)
-    if (!slot || slot.status !== 'AVAILABLE') return state
-    if (state.sessions.some((session) => (
-      session.status === 'ACTIVE' && normalizePlate(session.licensePlate) === plate
-    ))) return state
-
-    const activity = createActivity('Vehicle entered', action.session, action.session.entryTimestamp)
-    return {
-      ...state,
-      slots: state.slots.map((item) => (
-        item.id === slot.id ? { ...item, status: 'OCCUPIED' } : item
-      )),
-      sessions: [action.session, ...state.sessions],
-      activities: [activity, ...state.activities],
-      nextTicketNumber: action.nextTicketNumber,
-    }
+function mapActivity(item) {
+  const timestamp = new Date(item.occurred_at || item.created_at || Date.now()).getTime()
+  return {
+    id: item.id || `${item.activity_type}-${item.entity_id}`, type: item.action || item.activity_type || 'Activity',
+    description: item.description || '', licensePlate: item.registration_number || '', slotLabel: item.slot_number || '', level: '',
+    timestamp, date: new Date(timestamp).toISOString().slice(0, 10),
+    time: displayTime(timestamp), facilityId: String(item.facility_id || ''),
+    locationName: item.facility_name || '', source: item.entity_type || '', attendant: item.user_name || '',
+    ticketNumber: item.entity_id ? String(item.entity_id) : '',
   }
-
-  if (action.type === 'complete-exit') {
-    const session = state.sessions.find((item) => item.id === action.sessionId && item.status === 'ACTIVE')
-    if (!session) return state
-
-    const completed = {
-      ...session,
-      status: 'COMPLETED',
-      exitDate: action.exitDate,
-      exitTime: action.exitTime,
-      exitTimestamp: action.exitTimestamp,
-      durationMinutes: action.durationMinutes,
-      fee: action.fee,
-      paymentMethod: action.paymentMethod,
-      receiptOption: action.receiptOption,
-    }
-    const exitActivity = createActivity('Vehicle exited', completed, action.exitTimestamp, { source: 'South exit' })
-    const releaseActivity = createActivity('Space released', completed, action.exitTimestamp + 1, { source: session.zone })
-
-    return {
-      ...state,
-      slots: state.slots.map((item) => (
-        item.id === session.slotId ? { ...item, status: 'AVAILABLE' } : item
-      )),
-      sessions: state.sessions.map((item) => item.id === session.id ? completed : item),
-      activities: [releaseActivity, exitActivity, ...state.activities],
-    }
-  }
-
-  return state
 }
 
 export function ParkingProvider({ children }) {
-  const [state, dispatch] = useReducer(parkingReducer, undefined, createInitialState)
-  const currentState = useRef(state)
+  const [facilities, setFacilities] = useState([])
+  const [slots, setSlots] = useState([])
+  const [allSessions, setAllSessions] = useState([])
+  const [activities, setActivities] = useState([])
+  const [dashboard, setDashboard] = useState(null)
+  const [networkDashboard, setNetworkDashboard] = useState(null)
+  const [sessionReport, setSessionReport] = useState(null)
+  const [activeLocationId, setActiveLocationId] = useState('')
+  const activeLocationRef = useRef('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const refresh = useCallback(async () => {
+    if (!getToken()) {
+      setFacilities([]); setSlots([]); setAllSessions([]); setActivities([]); setDashboard(null); setNetworkDashboard(null); setSessionReport(null); setActiveLocationId('')
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const facilitiesData = await apiRequest('/facilities')
+      const facilityRows = Array.isArray(facilitiesData) ? facilitiesData : facilitiesData.items || []
+      setFacilities(facilityRows)
+      if (facilityRows.length === 0) {
+        setSlots([]); setAllSessions([]); setActivities([]); setDashboard(null); setNetworkDashboard(null); setSessionReport(null)
+        setError('No facilities are assigned to this account. Ask an administrator to grant facility access.')
+        return
+      }
+      const currentId = activeLocationRef.current
+      const selectedId = facilityRows.some((item) => String(item.id) === currentId)
+        ? currentId : String(facilityRows[0]?.id || '')
+      activeLocationRef.current = selectedId
+      setActiveLocationId(selectedId)
+      if (!selectedId) {
+        setSlots([]); setAllSessions([]); setActivities([]); setDashboard(null); setNetworkDashboard(null); setSessionReport(null)
+        return
+      }
+      const [slotResult, sessionResult, dashboardResult, reportResult, networkResult, auditResult] = await Promise.allSettled([
+        apiRequest('/slots'),
+        apiRequest(endpoint('/sessions/active', { limit: 100 })),
+        apiRequest(endpoint('/dashboard/overview', { facility_id: selectedId })),
+        apiRequest(endpoint('/reports/sessions', { limit: 100 })),
+        apiRequest('/dashboard/overview'),
+        apiRequest(endpoint('/audit-logs', { facility_id: selectedId, limit: 100 })),
+      ])
+      if (slotResult.status === 'rejected') throw slotResult.reason
+      if (sessionResult.status === 'rejected') throw sessionResult.reason
+      const slotRows = Array.isArray(slotResult.value) ? slotResult.value : slotResult.value.items || []
+      const activeRows = sessionResult.value.items || []
+      setSlots(slotRows.map(mapSlot))
+      const facilityById = new Map(facilityRows.map((item) => [String(item.id), item]))
+      const mappedActive = activeRows.map((item) => mapSession(item, facilityById))
+      const reportRows = reportResult.status === 'fulfilled' ? (reportResult.value.items || []) : []
+      const completed = reportRows.filter((item) => item.status === 'COMPLETED').map((item) => mapSession(item, facilityById))
+      setAllSessions([...mappedActive, ...completed])
+      setSessionReport(reportResult.status === 'fulfilled' ? reportResult.value : null)
+      if (dashboardResult.status === 'fulfilled') setDashboard(dashboardResult.value)
+      else setDashboard(null)
+      if (networkResult.status === 'fulfilled') setNetworkDashboard(networkResult.value)
+      else setNetworkDashboard(null)
+      const logs = auditResult.status === 'fulfilled' ? auditResult.value.items || [] : []
+      setActivities(logs.map(mapActivity))
+    } catch (requestError) {
+      setFacilities([]); setSlots([]); setAllSessions([]); setActivities([])
+      setDashboard(null); setNetworkDashboard(null); setSessionReport(null)
+      setError(requestError.message || 'ParkFlow data could not be loaded.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
-    currentState.current = state
-  }, [state])
+    const startup = window.setTimeout(refresh, 0)
+    const onAuth = () => refresh()
+    window.addEventListener('parkflow-auth-change', onAuth)
+    return () => { window.clearTimeout(startup); window.removeEventListener('parkflow-auth-change', onAuth) }
+  }, [refresh])
 
-  const activeLocation = locationDefinitions.find((item) => item.id === state.activeLocationId)
-  const slots = useMemo(() => state.slots.filter((slot) => slot.locationId === state.activeLocationId), [state])
-  const sessions = useMemo(() => state.sessions.filter((session) => session.locationId === state.activeLocationId), [state])
-  const activeSessions = useMemo(() => sessions.filter((session) => session.status === 'ACTIVE'), [sessions])
-  const activities = useMemo(() => state.activities.filter((item) => item.locationId === state.activeLocationId), [state])
-  const locations = useMemo(() => locationDefinitions.map((location) => {
-    const locationSlots = state.slots.filter((slot) => slot.locationId === location.id)
-    const available = locationSlots.filter((slot) => slot.status === 'AVAILABLE').length
-    const occupied = locationSlots.length - available
+  const locations = useMemo(() => facilities.map((facility) => mapFacility(
+    facility, slots.filter((slot) => slot.facilityId === String(facility.id)),
+  )), [facilities, slots])
+  const activeLocation = useMemo(() => locations.find((location) => location.id === activeLocationId) || {
+    id: '', name: 'Assigned facility', city: '', address: '', levels: [{ level: 'Facility', code: 'FACILITY', zones: [] }],
+  }, [locations, activeLocationId])
+  const facilitySessions = allSessions.filter((session) => session.locationId === activeLocationId)
+  const activeSessions = facilitySessions.filter((session) => session.status === 'ACTIVE')
+  const facilityActivities = activities.filter((item) => !item.facilityId || item.facilityId === activeLocationId)
+  const facilitySlots = slots.filter((slot) => slot.facilityId === activeLocationId)
+  const availableSlots = facilitySlots.filter((slot) => slot.status === 'AVAILABLE').length
+  const stats = useMemo(() => ({
+    totalSlots: facilitySlots.length, availableSlots, occupiedSlots: facilitySlots.filter((slot) => slot.status === 'OCCUPIED').length,
+    activeSessions: activeSessions.length,
+    occupancyPercent: facilitySlots.length ? Math.round((facilitySlots.filter((slot) => slot.status === 'OCCUPIED').length / facilitySlots.length) * 100) : 0,
+    availabilityByLevel: [{ level: 'Facility', available: availableSlots }],
+  }), [facilitySlots, activeSessions.length, availableSlots])
+  const networkStats = useMemo(() => networkDashboard ? {
+    totalSlots: networkDashboard.parking?.total_slots || 0, availableSlots: networkDashboard.parking?.available_slots || 0,
+    occupiedSlots: networkDashboard.parking?.occupied_slots || 0,
+    activeSessions: networkDashboard.sessions?.active_sessions || 0,
+    completedSessions: sessionReport?.status_counts?.completed || 0,
+    totalSessions: sessionReport?.total_sessions || networkDashboard.sessions?.active_sessions || 0,
+    occupancyPercent: networkDashboard.parking?.occupancy_percentage || 0,
+    revenue: Number(networkDashboard.revenue?.total_successful_revenue || 0),
+  } : stats, [networkDashboard, sessionReport, stats])
 
-    return { ...location, total: locationSlots.length, available, occupied }
-  }), [state])
-  const stats = useMemo(() => {
-    const availableSlots = slots.filter((slot) => slot.status === 'AVAILABLE').length
-    const occupiedSlots = slots.length - availableSlots
-    const availabilityByLevel = activeLocation.levels.map(({ level }) => ({
-      level,
-      available: slots.filter((slot) => slot.level === level && slot.status === 'AVAILABLE').length,
-    }))
-
-    return {
-      totalSlots: slots.length,
-      availableSlots,
-      occupiedSlots,
-      activeSessions: activeSessions.length,
-      occupancyPercent: slots.length ? Math.round((occupiedSlots / slots.length) * 100) : 0,
-      availabilityByLevel,
-    }
-  }, [activeLocation, activeSessions.length, slots])
-  const networkStats = useMemo(() => {
-    const totalSlots = state.slots.length
-    const availableSlots = state.slots.filter((slot) => slot.status === 'AVAILABLE').length
-    const activeCount = state.sessions.filter((session) => session.status === 'ACTIVE').length
-    const completedCount = state.sessions.filter((session) => session.status === 'COMPLETED').length
-
-    return {
-      totalSlots,
-      availableSlots,
-      occupiedSlots: totalSlots - availableSlots,
-      activeSessions: activeCount,
-      completedSessions: completedCount,
-      totalSessions: activeCount + completedCount,
-      occupancyPercent: totalSlots ? Math.round(((totalSlots - availableSlots) / totalSlots) * 100) : 0,
-    }
-  }, [state])
-
-  const setActiveLocation = useCallback((locationId) => {
-    dispatch({ type: 'set-location', locationId })
+  const setActiveLocation = useCallback((id) => {
+    activeLocationRef.current = String(id)
+    setActiveLocationId(String(id))
   }, [])
-
-  const registerVehicle = useCallback((details) => {
-    const stateSnapshot = currentState.current
-    const existing = stateSnapshot.sessions.find((session) => (
-      session.status === 'ACTIVE'
-      && normalizePlate(session.licensePlate) === normalizePlate(details.licensePlate)
-    ))
-    if (existing) return { error: 'duplicate' }
-
-    const slot = stateSnapshot.slots.find((item) => item.id === details.slotId)
+  const registerVehicle = useCallback(async (details) => {
+    const slot = slots.find((item) => item.id === String(details.slotId))
     if (!slot || slot.status !== 'AVAILABLE') return { error: 'slot-unavailable' }
-
-    const now = new Date()
-    const usedTickets = new Set(stateSnapshot.sessions.map((session) => session.ticketNumber))
-    let ticketValue = stateSnapshot.nextTicketNumber
-    while (usedTickets.has(`PF-${ticketValue}`)) ticketValue += 1
-    const ticketNumber = `PF-${ticketValue}`
-    const session = {
-      ...details,
-      id: ticketNumber,
-      ticketNumber,
-      licensePlate: details.licensePlate.trim().replace(/\s+/g, ' ').toUpperCase(),
-      slotLabel: slot.label,
-      level: slot.level,
-      zone: slot.zone,
-      locationId: slot.locationId,
-      entryDate: formatDate(now),
-      entryTime: formatTime(now),
-      entryTimestamp: now.getTime(),
-      minutesAgo: 0,
-      status: 'ACTIVE',
+    try {
+      const result = await apiRequest('/vehicles', {
+        method: 'POST', body: JSON.stringify({
+          registration_number: details.licensePlate, vehicle_type: details.vehicleType,
+          phone_number: details.phoneNumber || undefined, facility_id: Number(activeLocationId), slot_id: slot.databaseId,
+        }),
+      })
+      await refresh()
+      const mapped = mapSession({
+        ...result.session, vehicle: result.vehicle, slot: result.slot,
+        facility: { id: Number(activeLocationId), name: activeLocation.name },
+      }, new Map(facilities.map((item) => [String(item.id), item])))
+      return { session: mapped }
+    } catch (requestError) {
+      return { error: requestError.message }
     }
-    const nextTicketNumber = ticketValue + 1
-    const nextState = parkingReducer(stateSnapshot, { type: 'register-vehicle', session, nextTicketNumber })
-    if (nextState === stateSnapshot) return { error: 'slot-unavailable' }
-    currentState.current = nextState
-    dispatch({ type: 'register-vehicle', session, nextTicketNumber })
-    return { session }
-  }, [])
+  }, [activeLocation, activeLocationId, facilities, refresh, slots])
 
-  const completeExit = useCallback((sessionId, paymentMethod = 'Card terminal', receiptOption = 'Print at exit gate') => {
-    const stateSnapshot = currentState.current
-    const session = stateSnapshot.sessions.find((item) => item.id === sessionId && item.status === 'ACTIVE')
-    if (!session) return { error: 'session-not-active' }
+  const findSession = useCallback(async (query) => {
+    const result = await apiRequest(endpoint('/sessions/search', { q: query, facility_id: activeLocationId, limit: 100 }))
+    return (result.items || []).map((item) => mapSession(item, new Map(facilities.map((row) => [String(row.id), row]))))
+  }, [activeLocationId, facilities])
 
-    const now = new Date()
-    const durationMinutes = Math.max(1, Math.floor((now.getTime() - session.entryTimestamp) / 60_000))
-    const fee = Math.ceil(durationMinutes / 60) * 4
-    const action = {
-      type: 'complete-exit',
-      sessionId,
-      exitDate: formatDate(now),
-      exitTime: formatTime(now),
-      exitTimestamp: now.getTime(),
-      durationMinutes,
-      fee,
-      paymentMethod,
-      receiptOption,
+  const calculateCheckout = useCallback(async (sessionId, sessionRecord) => {
+    const session = sessionRecord || allSessions.find((item) => item.id === String(sessionId))
+    if (!session) throw new Error('Session is no longer available. Search again to refresh it.')
+    return apiRequest(`/sessions/${session.databaseId}/checkout`, { method: 'POST', body: '{}' })
+  }, [allSessions])
+
+  const completeExit = useCallback(async (sessionId, paymentMethod, sessionRecord) => {
+    const session = sessionRecord || allSessions.find((item) => item.id === String(sessionId))
+    if (!session) return { error: 'Session not found. Refresh and search again.' }
+    try {
+      const checkout = await apiRequest(`/sessions/${session.databaseId}/checkout`, { method: 'POST', body: '{}' })
+      const method = paymentMethod === 'Cash' ? 'CASH' : 'MOBILE_MONEY'
+      const paymentResult = await apiRequest('/payments', {
+        method: 'POST', body: JSON.stringify({ session_id: session.databaseId, amount: checkout.parking_fee, method }),
+      })
+      const payment = paymentResult.payment
+      let receiptData = null
+      if (payment.status === 'SUCCESS') receiptData = await apiRequest(`/payments/${payment.id}/receipt`)
+      await refresh()
+      return {
+        session: {
+          ...session, status: payment.status === 'SUCCESS' ? 'COMPLETED' : 'ACTIVE',
+          fee: Number(payment.amount), paymentMethod: payment.payment_method,
+          receiptOption: receiptData?.receipt_number || payment.payment_reference,
+          paymentStatus: payment.status, ticketNumber: session.ticketNumber,
+          durationMinutes: checkout.duration_minutes, currency: checkout.currency,
+        }, receipt: receiptData,
+      }
+    } catch (requestError) {
+      return { error: requestError.message }
     }
-    const nextState = parkingReducer(stateSnapshot, action)
-    if (nextState === stateSnapshot) return { error: 'session-not-active' }
-    currentState.current = nextState
-    dispatch(action)
-    return { session: nextState.sessions.find((item) => item.id === sessionId) }
-  }, [])
+  }, [allSessions, refresh])
 
   const value = useMemo(() => ({
-    activeLocation,
-    setActiveLocation,
-    locations,
-    slots,
-    allSlots: state.slots,
-    sessions,
-    activeSessions,
-    allSessions: state.sessions,
-    activities,
-    allActivities: state.activities,
-    stats,
-    networkStats,
-    registerVehicle,
-    completeExit,
-  }), [
-    activeLocation,
-    setActiveLocation,
-    locations,
-    slots,
-    state,
-    sessions,
-    activeSessions,
-    activities,
-    stats,
-    networkStats,
-    registerVehicle,
-    completeExit,
-  ])
+    activeLocation, setActiveLocation, locations, slots: facilitySlots, allSlots: slots,
+    sessions: facilitySessions, activeSessions, allSessions, activities: facilityActivities,
+    allActivities: activities, stats, networkStats, loading, error, refresh,
+    registerVehicle, completeExit, findSession, calculateCheckout, dashboard, sessionReport,
+  }), [activeLocation, setActiveLocation, locations, slots, facilitySlots, facilitySessions, activeSessions, allSessions, activities, facilityActivities, stats, networkStats, loading, error, refresh, registerVehicle, completeExit, findSession, calculateCheckout, dashboard, sessionReport])
 
   return <ParkingContext.Provider value={value}>{children}</ParkingContext.Provider>
 }

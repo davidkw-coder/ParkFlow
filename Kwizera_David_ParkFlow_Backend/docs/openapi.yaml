@@ -1,0 +1,1409 @@
+openapi: 3.0.3
+info:
+  title: ParkFlow Backend API
+  version: 1.0.0
+  description: REST API. Responses use a success/message/data envelope; errors use
+    success=false and message.
+servers:
+  - url: http://localhost:5000/api
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: API and database health
+      responses:
+        "200":
+          description: Database connected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/login:
+    post:
+      security: []
+      summary: Login (rate limited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: Access token and profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/register:
+    post:
+      summary: Create a scoped user (OWNER or MANAGER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreate"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Role or facility denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Duplicate email
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/me:
+    get:
+      summary: Current active user and facility assignments
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /auth/logout:
+    post:
+      summary: Client logout acknowledgement; JWT remains valid until expiry
+      responses:
+        "200":
+          description: Logout acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "401":
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /facilities:
+    get:
+      summary: List assigned facilities
+      responses:
+        "200":
+          description: Assigned facilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      summary: Create facility (OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FacilityCreate"
+      responses:
+        "201":
+          description: Facility created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "403":
+          description: Role denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /facilities/{id}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      summary: Get assigned facility
+      responses:
+        "200":
+          description: Facility
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "404":
+          description: Not found or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      summary: Update assigned facility (OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FacilityUpdate"
+      responses:
+        "200":
+          description: Updated facility
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "403":
+          description: Role or facility denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /facilities/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    patch:
+      summary: Change facility active status (OWNER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FacilityStatus"
+      responses:
+        "200":
+          description: Updated facility
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "409":
+          description: Active sessions prevent deactivation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /slots:
+    get:
+      summary: List assigned slots; optional facility_id and status
+      parameters:
+        - in: query
+          name: facility_id
+          schema:
+            type: integer
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum:
+              - AVAILABLE
+              - OCCUPIED
+              - MAINTENANCE
+      responses:
+        "200":
+          description: Slots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      summary: Create slot (OWNER or MANAGER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SlotCreate"
+      responses:
+        "201":
+          description: Slot created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "409":
+          description: Duplicate slot or capacity conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /slots/availability:
+    get:
+      summary: Slot availability, optionally filtered by facility_id
+      responses:
+        "200":
+          description: Availability data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: facility_id
+          required: false
+          schema: &a1
+            type: integer
+            format: int64
+            minimum: 1
+  /slots/{id}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      summary: Get assigned slot
+      responses:
+        "200":
+          description: Slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "404":
+          description: Not found or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    put:
+      summary: Update slot (OWNER or MANAGER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SlotUpdate"
+      responses:
+        "200":
+          description: Updated slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "409":
+          description: Slot has active session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /slots/{id}/status:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    patch:
+      summary: Change slot status (OWNER or MANAGER)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SlotStatus"
+      responses:
+        "200":
+          description: Updated slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "409":
+          description: Slot has active session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /vehicles:
+    get:
+      summary: List vehicles with assigned facility history; supports
+        registration_number, facility_id, page, limit
+      responses:
+        "200":
+          description: Paginated vehicle records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: registration_number
+          required: false
+          schema:
+            type: string
+            maxLength: 20
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: page
+          required: false
+          schema: &a2
+            type: integer
+            minimum: 1
+            maximum: 1000000
+        - in: query
+          name: limit
+          required: false
+          schema: &a3
+            type: integer
+            minimum: 1
+            maximum: 100
+    post:
+      summary: Register vehicle and create active session (ATTENDANT)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleRegistration"
+      responses:
+        "201":
+          description: Vehicle, session, and occupied slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "409":
+          description: Vehicle already active or slot occupied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /vehicles/{id}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      summary: Vehicle and scoped parking history
+      responses:
+        "200":
+          description: Vehicle record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "404":
+          description: Not found or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema: *a2
+        - in: query
+          name: limit
+          required: false
+          schema: *a3
+  /sessions/active:
+    get:
+      summary: List active sessions; supports facility_id, page, limit
+      responses:
+        "200":
+          description: Paginated active sessions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: page
+          required: false
+          schema: *a2
+        - in: query
+          name: limit
+          required: false
+          schema: *a3
+  /sessions/search:
+    get:
+      summary: Search active sessions by q (registration, ticket, or slot); supports
+        facility_id, page, limit
+      responses:
+        "200":
+          description: Matching sessions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: page
+          required: false
+          schema: *a2
+        - in: query
+          name: limit
+          required: false
+          schema: *a3
+  /sessions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      summary: Get assigned session
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "404":
+          description: Not found or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /sessions/{id}/checkout:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    post:
+      summary: Calculate authoritative checkout fee (OWNER, MANAGER, CASHIER)
+      responses:
+        "200":
+          description: Fee summary; session remains active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "409":
+          description: Session is not active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /payments:
+    get:
+      summary: List scoped payments; supports facility_id, method, status, from, to,
+        page, limit
+      responses:
+        "200":
+          description: Paginated payments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: method
+          required: false
+          schema:
+            type: string
+            enum:
+              - CASH
+              - MOBILE_MONEY
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - SUCCESS
+              - FAILED
+              - VOIDED
+        - in: query
+          name: from
+          required: false
+          schema: &a4
+            type: string
+            format: date
+        - in: query
+          name: to
+          required: false
+          schema: *a4
+        - in: query
+          name: page
+          required: false
+          schema: *a2
+        - in: query
+          name: limit
+          required: false
+          schema: *a3
+    post:
+      summary: Process cash or simulated Mobile Money payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentCreate"
+      responses:
+        "201":
+          description: Payment attempt and session result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "400":
+          description: Amount mismatch or invalid data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Duplicate/conflicting payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /payments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      summary: Get scoped payment
+      responses:
+        "200":
+          description: Payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "404":
+          description: Not found or out of scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /payments/{id}/receipt:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    get:
+      summary: Get receipt for successful payment
+      responses:
+        "200":
+          description: Receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "409":
+          description: Payment is not successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /payments/{id}/confirm:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    post:
+      summary: Explicitly confirm pending payment (OWNER or MANAGER)
+      responses:
+        "200":
+          description: Confirmed and session completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "403":
+          description: Role denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /payments/{id}/void:
+    parameters:
+      - $ref: "#/components/parameters/id"
+    post:
+      summary: Void pending payment (OWNER or MANAGER)
+      responses:
+        "200":
+          description: Voided; session remains active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        "403":
+          description: Role denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /dashboard/overview:
+    get:
+      summary: Scoped dashboard statistics; optional facility_id
+      responses:
+        "200":
+          description: Dashboard metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+  /reports/revenue:
+    get:
+      summary: Revenue report (successful payments only); supports start_date,
+        end_date, facility_id, payment_method
+      responses:
+        "200":
+          description: Revenue aggregates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: start_date
+          required: false
+          schema: *a4
+        - in: query
+          name: end_date
+          required: false
+          schema: *a4
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: payment_method
+          required: false
+          schema:
+            type: string
+            enum:
+              - CASH
+              - MOBILE_MONEY
+  /reports/sessions:
+    get:
+      summary: Session report; supports date range, facility_id, status, vehicle_type,
+        page, limit
+      responses:
+        "200":
+          description: Paginated sessions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: start_date
+          required: false
+          schema: *a4
+        - in: query
+          name: end_date
+          required: false
+          schema: *a4
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACTIVE
+              - COMPLETED
+              - CANCELLED
+        - in: query
+          name: vehicle_type
+          required: false
+          schema:
+            type: string
+            enum:
+              - CAR
+              - MOTORCYCLE
+              - VAN
+              - TRUCK
+              - BUS
+              - OTHER
+        - in: query
+          name: page
+          required: false
+          schema: *a2
+        - in: query
+          name: limit
+          required: false
+          schema: *a3
+  /reports/vehicles:
+    get:
+      summary: Vehicle report; supports date range, facility_id, vehicle_type,
+        registration_number, page, limit
+      responses:
+        "200":
+          description: Paginated vehicles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: start_date
+          required: false
+          schema: *a4
+        - in: query
+          name: end_date
+          required: false
+          schema: *a4
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: vehicle_type
+          required: false
+          schema:
+            type: string
+            enum:
+              - CAR
+              - MOTORCYCLE
+              - VAN
+              - TRUCK
+              - BUS
+              - OTHER
+        - in: query
+          name: registration_number
+          required: false
+          schema:
+            type: string
+            maxLength: 20
+        - in: query
+          name: page
+          required: false
+          schema: *a2
+        - in: query
+          name: limit
+          required: false
+          schema: *a3
+  /reports/occupancy:
+    get:
+      summary: Occupancy report; supports facility_id and date range
+      responses:
+        "200":
+          description: Occupancy aggregates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: start_date
+          required: false
+          schema: *a4
+        - in: query
+          name: end_date
+          required: false
+          schema: *a4
+  /audit-logs:
+    get:
+      summary: Scoped audit logs; supports facility_id, user_id, action, entity_type,
+        start_date, end_date, page, limit
+      responses:
+        "200":
+          description: Paginated audit logs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSuccess"
+        default:
+          description: Invalid request, authentication, authorization, not-found,
+            conflict, rate-limit, or server error response.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+      parameters:
+        - in: query
+          name: facility_id
+          required: false
+          schema: *a1
+        - in: query
+          name: user_id
+          required: false
+          schema: *a1
+        - in: query
+          name: action
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+        - in: query
+          name: entity_type
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+        - in: query
+          name: start_date
+          required: false
+          schema: *a4
+        - in: query
+          name: end_date
+          required: false
+          schema: *a4
+        - in: query
+          name: page
+          required: false
+          schema: *a2
+        - in: query
+          name: limit
+          required: false
+          schema: *a3
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    ApiSuccess:
+      type: object
+      example:
+        success: true
+        message: Request completed successfully.
+        data: {}
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        message:
+          type: string
+        data:
+          description: Endpoint-specific response data; IDs are MySQL integers and field
+            names are snake_case.
+          oneOf:
+            - type: object
+            - type: array
+              items:
+                type: object
+    ApiError:
+      type: object
+      example:
+        success: false
+        message: Invalid request.
+        errors: []
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          enum:
+            - false
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    Login:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+    UserCreate:
+      type: object
+      required:
+        - full_name
+        - email
+        - password
+        - role
+        - facility_ids
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+          description: Uppercase, lowercase, and numeric characters required; bcrypt limit
+            is 72 UTF-8 bytes.
+        phone:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum:
+            - OWNER
+            - MANAGER
+            - ATTENDANT
+            - CASHIER
+        facility_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: integer
+            minimum: 1
+    FacilityCreate:
+      type: object
+      required:
+        - name
+        - location
+        - total_capacity
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        location:
+          type: string
+          minLength: 1
+          maxLength: 255
+        address:
+          type: string
+          nullable: true
+          maxLength: 500
+        description:
+          type: string
+          nullable: true
+        total_capacity:
+          type: integer
+          minimum: 1
+    FacilityUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        location:
+          type: string
+          minLength: 1
+          maxLength: 255
+        address:
+          type: string
+          nullable: true
+          maxLength: 500
+        description:
+          type: string
+          nullable: true
+        total_capacity:
+          type: integer
+          minimum: 1
+    FacilityStatus:
+      type: object
+      required:
+        - is_active
+      properties:
+        is_active:
+          type: boolean
+    SlotCreate:
+      type: object
+      required:
+        - facility_id
+        - slot_number
+      properties:
+        facility_id:
+          type: integer
+          minimum: 1
+        slot_number:
+          type: string
+          minLength: 1
+          maxLength: 30
+        slot_type:
+          type: string
+          enum:
+            - STANDARD
+            - ACCESSIBLE
+            - EV
+            - MOTORCYCLE
+    SlotUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        slot_number:
+          type: string
+          minLength: 1
+          maxLength: 30
+        slot_type:
+          type: string
+          enum:
+            - STANDARD
+            - ACCESSIBLE
+            - EV
+            - MOTORCYCLE
+    SlotStatus:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - AVAILABLE
+            - MAINTENANCE
+    VehicleRegistration:
+      type: object
+      required:
+        - registration_number
+        - vehicle_type
+        - facility_id
+        - slot_id
+      properties:
+        registration_number:
+          type: string
+          pattern: ^[A-Za-z0-9 -]{2,24}$
+        vehicle_type:
+          type: string
+          enum:
+            - CAR
+            - MOTORCYCLE
+            - VAN
+            - TRUCK
+            - BUS
+            - OTHER
+        phone_number:
+          type: string
+          nullable: true
+        facility_id:
+          type: integer
+          minimum: 1
+        slot_id:
+          type: integer
+          minimum: 1
+        photo_reference:
+          type: string
+          nullable: true
+          description: HTTPS URL or path under uploads/vehicles/.
+    PaymentCreate:
+      type: object
+      required:
+        - session_id
+        - amount
+        - method
+      properties:
+        session_id:
+          type: integer
+          minimum: 1
+        amount:
+          type: string
+          pattern: ^\\d+(\\.\\d{1,2})?$
+        method:
+          type: string
+          enum:
+            - CASH
+            - MOBILE_MONEY

@@ -19,6 +19,20 @@ The script contains both `CREATE DATABASE IF NOT EXISTS parkflow_db` and `USE pa
 
 If your phpMyAdmin configuration requires a database to be selected before import, create `parkflow_db` with the `utf8mb4` character set and `utf8mb4_unicode_ci` collation first, then import the file.
 
+### Windows 11 with XAMPP
+
+1. Open **XAMPP Control Panel** and select **Start** beside **MySQL**. Wait for its status to turn green.
+2. Verify the MySQL port in `C:\xampp\mysql\bin\my.ini` under `[mysqld]` (`port=3306` in a standard XAMPP install). If it differs, use the verified port in `DB_PORT` and phpMyAdmin's server connection settings.
+3. Open `http://localhost/phpmyadmin` and verify the server is reachable. Import into `parkflow_db` only when it has not already been initialized. The SQL file uses `CREATE DATABASE IF NOT EXISTS`, `CREATE TABLE IF NOT EXISTS`, and idempotent reference inserts; it does not drop existing tables or records.
+4. In PowerShell, from `Kwizera_David_ParkFlow_Backend`, run `Copy-Item .env.example .env`. Set `DB_HOST=127.0.0.1`, the verified `DB_PORT`, the credentials for the account you use in phpMyAdmin, and `DB_NAME=parkflow_db`. Verify the local account credentials; do not assume XAMPP root credentials and never commit `.env`.
+5. Run `pnpm install; pnpm start`, then check `Invoke-RestMethod http://localhost:5000/api/health`. A healthy response reports `database: connected`.
+
+For an initialized database, do **not** re-import just to apply migrations. Read each migration's preflight instructions and apply only the migrations required for that schema version. The payment-reference migration checks for duplicates before adding its unique index; resolve duplicates before applying it.
+
+### Isolated integration-test database
+
+Integration tests require a disposable database-creation account and explicit test target. Configure `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, `TEST_DB_PASSWORD`, and exactly `TEST_DB_NAME=parkflow_test_db` in the process environment or local `.env`. Tests create uniquely named `parkflow_test_db_*` schemas, apply the project schema, and drop only those schemas. Never set `TEST_DB_*` to production credentials or a production server. After MySQL is ready, run `pnpm test:integration` from PowerShell.
+
 ### MySQL Workbench
 
 1. Connect to a MySQL 8.0.16+ server using an account allowed to create databases.

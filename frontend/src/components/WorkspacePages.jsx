@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import Icon from './Icon.jsx'
-import { teamMembers } from '../data/mockData.js'
 import { useParking } from '../context/parkingContext.js'
+import { getRevenueReport } from '../services/reports.js'
 import './WorkspacePages.css'
 
 const pageDescriptions = {
   Dashboard: 'Monitor availability, active sessions, and gate activity at this location.',
-  'Parking spaces': 'Check availability by level, inspect individual spaces, and manage their status.',
+  'Parking spaces': 'Check live slot availability and inspect each assigned space.',
   'Active sessions': 'Find parked vehicles and monitor their parking duration in real time.',
   'Process exit': 'Find an active session, confirm the fee, and release the space.',
   'Activity log': 'Review gate movements and parking space updates for this location.',
@@ -159,7 +159,7 @@ function exportCsv(filename, rows, columns) {
 export function DashboardPage({ user, onNavigate, onProcessExit, onRegister }) {
   const { activeLocation, slots, activeSessions, activities, stats } = useParking()
   const now = useCurrentTime()
-  const mapSlots = slots.filter((slot) => slot.level === 'Level 1' && slot.zone === 'Zone A')
+  const mapSlots = slots.filter((slot) => slot.level === 'Facility' && slot.zone === activeLocation.levels[0]?.zones[0]?.name)
   const recentSessions = [...activeSessions].sort((a, b) => b.entryTimestamp - a.entryTimestamp).slice(0, 3)
   const recentActivities = activities.slice(0, 5)
 
@@ -169,14 +169,14 @@ export function DashboardPage({ user, onNavigate, onProcessExit, onRegister }) {
         title="Dashboard"
         description={pageDescriptions.Dashboard}
         eyebrow={`OPERATIONS / ${activeLocation.name.toUpperCase()}`}
-        actions={(
+          actions={(
           <>
-            <button type="button" className="button button-outline" onClick={() => onNavigate('Process exit')}>
+            {['OWNER', 'MANAGER', 'CASHIER'].includes(user.role) && <button type="button" className="button button-outline" onClick={() => onNavigate('Process exit')}>
               <Icon name="exit" size={15} /> Process exit
-            </button>
-            <button type="button" className="button" onClick={onRegister}>
+            </button>}
+            {user.role === 'ATTENDANT' && <button type="button" className="button" onClick={onRegister}>
               <Icon name="plus" size={15} /> Register vehicle
-            </button>
+            </button>}
           </>
         )}
       />
@@ -191,7 +191,7 @@ export function DashboardPage({ user, onNavigate, onProcessExit, onRegister }) {
         <Panel className="live-map-panel">
           <PanelHeading
             title="Live parking map"
-            description="Level 1 · Zone A"
+            description="Live slots grouped by slot number"
             action={<button className="button button-outline compact-control" type="button" onClick={() => onNavigate('Parking spaces')}>View spaces <Icon name="arrow" size={13} /></button>}
           />
           <div className="parking-map-grid">
@@ -229,7 +229,7 @@ export function DashboardPage({ user, onNavigate, onProcessExit, onRegister }) {
           </div>
           <div className="map-legend"><span><i className="legend-open" /> Available</span><span><i /> Occupied</span></div>
           <div className="map-capacity">
-            <div><span>ZONE A CAPACITY</span><strong>{mapSlots.filter((slot) => slot.status === 'OCCUPIED').length} occupied / {mapSlots.length} slots</strong></div>
+          <div><span>{activeLocation.levels[0]?.zones[0]?.name?.toUpperCase() || 'SLOT GROUP'} CAPACITY</span><strong>{mapSlots.filter((slot) => slot.status === 'OCCUPIED').length} occupied / {mapSlots.length} slots</strong></div>
             <div className="capacity-track"><span style={{ width: `${mapSlots.length ? mapSlots.filter((slot) => slot.status === 'OCCUPIED').length / mapSlots.length * 100 : 0}%` }} /></div>
           </div>
         </Panel>
@@ -244,7 +244,7 @@ export function DashboardPage({ user, onNavigate, onProcessExit, onRegister }) {
             {recentActivities.map((activity) => (
               <div className="activity-preview-row" key={activity.id}>
                 <span className={`activity-event-icon ${eventTone(activity.type)}`}><Icon name={eventIcon(activity.type)} size={14} /></span>
-                <span className="activity-preview-copy"><strong>{activity.type}</strong><small>{activity.licensePlate || `${activity.slotLabel} · ${activity.level}`}</small></span>
+                <span className="activity-preview-copy"><strong>{activity.type}</strong><small>{activity.description || activity.licensePlate || activity.slotLabel}</small></span>
                 <time>{activity.time}</time>
               </div>
             ))}
@@ -271,7 +271,7 @@ export function DashboardPage({ user, onNavigate, onProcessExit, onRegister }) {
                   <td>{session.entryTime}</td>
                   <td>{durationLabel(session, now)}</td>
                   <td><StatusBadge>Active</StatusBadge></td>
-                  <td><button type="button" className="table-action" onClick={() => onProcessExit(session)}>Process exit <Icon name="arrow" size={13} /></button></td>
+                  <td>{['OWNER', 'MANAGER', 'CASHIER'].includes(user.role) && <button type="button" className="table-action" onClick={() => onProcessExit(session)}>Process exit <Icon name="arrow" size={13} /></button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -283,10 +283,10 @@ export function DashboardPage({ user, onNavigate, onProcessExit, onRegister }) {
   )
 }
 
-export function ParkingSpacesPage({ onProcessExit, onRegister }) {
+export function ParkingSpacesPage({ onProcessExit, onRegister, role }) {
   const { activeLocation, slots, activeSessions, stats } = useParking()
-  const [level, setLevel] = useState('Level 1')
-  const [zone, setZone] = useState('Zone A')
+  const [level, setLevel] = useState('Facility')
+  const [zone, setZone] = useState('Slot group A')
   const [statusFilter, setStatusFilter] = useState('All')
   const [vehicleType, setVehicleType] = useState('All vehicle types')
   const [search, setSearch] = useState('')
@@ -316,12 +316,12 @@ export function ParkingSpacesPage({ onProcessExit, onRegister }) {
   function chooseLevel(nextLevel) {
     setLevel(nextLevel)
     const nextDefinition = activeLocation.levels.find((item) => item.level === nextLevel)
-    setZone(nextDefinition?.zones[0]?.name ?? 'Zone A')
+    setZone(nextDefinition?.zones[0]?.name ?? 'Slot group A')
   }
 
   function toggleManageMode() {
     setManageMode((current) => !current)
-    setManageNotice('Select a space to inspect its current session. Occupied spaces are released from Process exit.')
+    setManageNotice('Select a space to inspect its live status. Slot editing is not available in this frontend.')
   }
 
   return (
@@ -333,7 +333,7 @@ export function ParkingSpacesPage({ onProcessExit, onRegister }) {
         actions={(
           <>
             <button type="button" className="button button-outline" onClick={toggleManageMode}><Icon name="parking" size={15} />{manageMode ? 'Done' : 'Manage space'}</button>
-            <button type="button" className="button" onClick={onRegister}><Icon name="plus" size={15} /> Register vehicle</button>
+            {role === 'ATTENDANT' && <button type="button" className="button" onClick={onRegister}><Icon name="plus" size={15} /> Register vehicle</button>}
           </>
         )}
       />
@@ -397,9 +397,9 @@ export function ParkingSpacesPage({ onProcessExit, onRegister }) {
                     <div><span>Vehicle</span><b>{selectedSession.makeModel}</b></div>
                     <div><span>Entry time</span><b>{selectedSession.entryTime}</b></div>
                     <div><span>Session ID</span><b>{selectedSession.ticketNumber}</b></div>
-                    <button type="button" className="button" onClick={() => onProcessExit(selectedSession)}><Icon name="exit" size={15} /> Process exit</button>
+                    {['OWNER', 'MANAGER', 'CASHIER'].includes(role) && <button type="button" className="button" onClick={() => onProcessExit(selectedSession)}><Icon name="exit" size={15} /> Process exit</button>}
                   </>
-                  : <div className="available-space-copy"><Icon name="check" size={18} /><span>This space is ready for a new vehicle.</span><button type="button" className="button button-outline" onClick={onRegister}>Register vehicle</button></div>}
+                  : <div className="available-space-copy"><Icon name="check" size={18} /><span>This space is ready for a new vehicle.</span>{role === 'ATTENDANT' && <button type="button" className="button button-outline" onClick={onRegister}>Register vehicle</button>}</div>}
               </div>
             </>
           ) : <p className="no-results">Select a space to see its details.</p>}
@@ -409,7 +409,7 @@ export function ParkingSpacesPage({ onProcessExit, onRegister }) {
   )
 }
 
-export function ActiveSessionsPage({ onProcessExit, onRegister }) {
+export function ActiveSessionsPage({ onProcessExit, onRegister, role }) {
   const { activeLocation, activeSessions, sessions, activities } = useParking()
   const now = useCurrentTime()
   const [search, setSearch] = useState('')
@@ -430,9 +430,9 @@ export function ActiveSessionsPage({ onProcessExit, onRegister }) {
   const averageStay = completed.length
     ? `${Math.floor(completed.reduce((total, session) => total + session.durationMinutes, 0) / completed.length / 60)}h ${Math.round(completed.reduce((total, session) => total + session.durationMinutes, 0) / completed.length % 60)}m`
     : '—'
-  const today = dateKey(new Date(activities[0]?.timestamp ?? 0))
+  const today = dateKey(new Date(now || 1))
   const entriesThisShift = activities.filter((activity) => (
-    activity.type === 'Vehicle entered'
+    activity.type === 'PARKING_SESSION_CREATED'
     && activity.date === today
   )).length
 
@@ -444,8 +444,8 @@ export function ActiveSessionsPage({ onProcessExit, onRegister }) {
         eyebrow={`OPERATIONS / ${activeLocation.name.toUpperCase()}`}
         actions={(
           <>
-            <button type="button" className="button button-outline" onClick={() => onProcessExit(null)}><Icon name="exit" size={15} /> Process exit</button>
-            <button type="button" className="button" onClick={onRegister}><Icon name="plus" size={15} /> Register vehicle</button>
+            {['OWNER', 'MANAGER', 'CASHIER'].includes(role) && <button type="button" className="button button-outline" onClick={() => onProcessExit(null)}><Icon name="exit" size={15} /> Process exit</button>}
+            {role === 'ATTENDANT' && <button type="button" className="button" onClick={onRegister}><Icon name="plus" size={15} /> Register vehicle</button>}
           </>
         )}
       />
@@ -476,7 +476,7 @@ export function ActiveSessionsPage({ onProcessExit, onRegister }) {
                   <td>{session.slotLabel}</td>
                   <td>{session.entryTime}</td>
                   <td>{durationLabel(session, now)}</td>
-                  <td><button type="button" className="table-action" onClick={() => onProcessExit(session)}>Process exit <Icon name="arrow" size={13} /></button></td>
+                  <td>{['OWNER', 'MANAGER', 'CASHIER'].includes(role) && <button type="button" className="table-action" onClick={() => onProcessExit(session)}>Process exit <Icon name="arrow" size={13} /></button>}</td>
                 </tr>
               ))}
               {rows.length === 0 && <EmptyRows colSpan={8}>No active sessions match your search.</EmptyRows>}
@@ -491,7 +491,7 @@ export function ActiveSessionsPage({ onProcessExit, onRegister }) {
                 <div><h3>{session.licensePlate}</h3><p>{session.makeModel} · {session.vehicleType}</p><small>Ticket {session.ticketNumber} · Slot {session.slotLabel}</small></div>
               </div>
               <div className="mobile-session-meta"><span>Entry time<strong>{session.entryTime}</strong></span><span>Duration<strong>{durationLabel(session, now)}</strong></span></div>
-              <button type="button" className="button button-outline" onClick={() => onProcessExit(session)}><Icon name="exit" size={14} /> Process exit</button>
+              {['OWNER', 'MANAGER', 'CASHIER'].includes(role) && <button type="button" className="button button-outline" onClick={() => onProcessExit(session)}><Icon name="exit" size={14} /> Process exit</button>}
             </article>
           ))}
           {rows.length === 0 && <p className="no-results">No active sessions match your search.</p>}
@@ -502,56 +502,74 @@ export function ActiveSessionsPage({ onProcessExit, onRegister }) {
   )
 }
 
-function money(amount) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)
+function money(amount, currency = 'USD') {
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)
 }
 
 export function ProcessExitPage({ initialSession, onNavigate }) {
-  const { activeLocation, activeSessions, completeExit } = useParking()
-  const now = useCurrentTime()
-  const initialQuery = initialSession?.licensePlate
-    ?? activeSessions.find((session) => session.licensePlate === '7VKR 608')?.licensePlate
-    ?? activeSessions[0]?.licensePlate
-    ?? ''
+  const { activeLocation, activeSessions, completeExit, findSession, calculateCheckout } = useParking()
+  const [now, setNow] = useState(0)
+  const [matchedSession, setMatchedSession] = useState(initialSession || null)
+  const [checkout, setCheckout] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const initialQuery = initialSession?.licensePlate || ''
   const [query, setQuery] = useState(initialQuery)
-  const [matchedId, setMatchedId] = useState(initialSession?.id ?? (initialQuery ? activeSessions.find((session) => session.licensePlate === initialQuery)?.id : ''))
-  const [paymentMethod, setPaymentMethod] = useState('Card terminal')
-  const [receipt, setReceipt] = useState('Print at exit gate')
+  const [matchedId, setMatchedId] = useState(initialSession?.id ?? '')
+  const [paymentMethod, setPaymentMethod] = useState('CASH')
   const [message, setMessage] = useState('')
   const [processedSession, setProcessedSession] = useState(null)
-  const activeMatch = activeSessions.find((session) => session.id === matchedId)
+  const activeMatch = matchedSession?.id === matchedId ? matchedSession : activeSessions.find((session) => session.id === matchedId)
   const session = activeMatch
-  const durationMinutes = session
-    ? now
-      ? Math.max(1, Math.floor((now - session.entryTimestamp) / 60_000))
-      : Math.max(1, session.minutesAgo ?? 1)
-    : 0
-  const fee = durationMinutes ? Math.ceil(durationMinutes / 60) * 4 : 0
+  const durationMinutes = Number(checkout?.duration_minutes || 0)
+  const fee = Number(checkout?.parking_fee || 0)
 
-  function findSession(event) {
+  async function findSessionForExit(event) {
     event.preventDefault()
-    const normalized = query.trim().replace(/[\s-]+/g, '').toUpperCase()
-    const found = activeSessions.find((item) => (
-      item.ticketNumber.replace(/[\s-]+/g, '').toUpperCase() === normalized
-      || item.licensePlate.replace(/[\s-]+/g, '').toUpperCase() === normalized
-    ))
-    setMatchedId(found?.id ?? '')
-    setMessage(found ? '' : 'No active session matches that plate or ticket number.')
+    setMessage('')
+    setCheckout(null)
     setProcessedSession(null)
+    try {
+      const matches = await findSession(query.trim())
+      const found = matches[0]
+      setMatchedSession(found || null)
+      setMatchedId(found?.id ?? '')
+      if (!found) { setMessage('No active session matches that plate or ticket number.'); return }
+      const quote = await calculateCheckout(found.id, found)
+      setCheckout(quote)
+    } catch (error) {
+      setMatchedSession(null); setMatchedId(''); setMessage(error.message || 'Unable to retrieve the checkout amount.')
+    }
   }
 
-  function confirmExit() {
+  async function confirmExit() {
     if (!session) return
-    const result = completeExit(session.id, paymentMethod, receipt)
-    if (result.error) {
-      setMessage('This session is no longer active. Search again to refresh the result.')
+    setSubmitting(true)
+    try {
+      const result = await completeExit(session.id, paymentMethod, session)
+      if (result.error) { setMessage(result.error); return }
+      if (result.session.paymentStatus !== 'SUCCESS') {
+        setMessage(`Payment ${result.session.paymentStatus.toLowerCase()}. The session remains active and the slot stays occupied.`)
+        setMatchedId(''); setMatchedSession(null); setCheckout(null)
+        return
+      }
+      setProcessedSession(result.session)
       setMatchedId('')
-      return
+      setMessage('')
+    } finally {
+      setSubmitting(false)
     }
-    setProcessedSession(result.session)
-    setMatchedId('')
-    setMessage('')
   }
+
+  useEffect(() => {
+    const initialTimer = window.setTimeout(() => setNow(Date.now()), 0)
+    const timer = window.setInterval(() => setNow(Date.now()), 30000)
+    return () => { window.clearTimeout(initialTimer); window.clearInterval(timer) }
+  }, [])
+
+  useEffect(() => {
+    if (!initialSession) return
+    calculateCheckout(initialSession.id, initialSession).then(setCheckout).catch((error) => setMessage(error.message))
+  }, [calculateCheckout, initialSession])
 
   return (
     <>
@@ -569,8 +587,8 @@ export function ProcessExitPage({ initialSession, onNavigate }) {
           <p>{processedSession.licensePlate} has exited. Space {processedSession.slotLabel} is available again.</p>
           <dl className="ticket-details">
             <div><dt>Ticket number</dt><dd>{processedSession.ticketNumber}</dd></div>
-            <div><dt>Parking duration</dt><dd>{durationLabel(processedSession)}</dd></div>
-            <div><dt>Amount collected</dt><dd>{money(processedSession.fee)}</dd></div>
+            <div><dt>Parking duration</dt><dd>{durationLabel(processedSession, now)}</dd></div>
+            <div><dt>Amount collected</dt><dd>{money(processedSession.fee, processedSession.currency)}</dd></div>
             <div><dt>Payment method</dt><dd>{processedSession.paymentMethod}</dd></div>
             <div><dt>Receipt</dt><dd>{processedSession.receiptOption}</dd></div>
           </dl>
@@ -584,7 +602,7 @@ export function ProcessExitPage({ initialSession, onNavigate }) {
           <div className="exit-main-column">
             <Panel>
               <div className="find-session-heading"><span className="entry-section-icon"><Icon name="search" size={17} /></span><div><h2>Find vehicle</h2><p>Search by license plate or session ID.</p></div></div>
-              <form className="find-session-form" onSubmit={findSession}>
+              <form className="find-session-form" onSubmit={findSessionForExit}>
                 <label htmlFor="exit-search">License plate or session ID</label>
                 <div><input id="exit-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="e.g. 7VKR 608 or PF-1042" /><button className="button" type="submit">Find session</button></div>
                 {message && <span className="field-error" role="alert">{message}</span>}
@@ -607,13 +625,13 @@ export function ProcessExitPage({ initialSession, onNavigate }) {
             <Panel>
               <div className="find-session-heading"><span className="entry-section-icon"><Icon name="ticket" size={17} /></span><div><h2>Payment</h2><p>Choose how the parking fee was collected.</p></div></div>
               <div className="payment-fields">
-                <label>Payment method<select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}><option>Card terminal</option><option>Cash</option><option>Mobile wallet</option></select></label>
-                <label>Receipt<select value={receipt} onChange={(event) => setReceipt(event.target.value)}><option>Print at exit gate</option><option>Email receipt</option><option>No receipt</option></select></label>
+                <label>Payment method<select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}><option value="CASH">Cash</option><option value="MOBILE_MONEY">Simulated Mobile Money</option></select></label>
+                {message && <span className="field-error" role="alert">{message}</span>}
               </div>
             </Panel>
             <div className="exit-actions">
               <button type="button" className="button button-outline" onClick={() => onNavigate('Dashboard')}>Cancel</button>
-              <button type="button" className="button" disabled={!session} onClick={confirmExit}><Icon name="exit" size={15} /> Confirm exit</button>
+              <button type="button" className="button" disabled={!session || !checkout || submitting} onClick={confirmExit}><Icon name="exit" size={15} /> {submitting ? 'Processing…' : 'Confirm payment'}</button>
             </div>
           </div>
           <aside className="exit-summary-column">
@@ -623,11 +641,11 @@ export function ProcessExitPage({ initialSession, onNavigate }) {
               <div className="charge-row"><span>Entry time</span><strong>{session?.entryTime ?? '—'}</strong></div>
               <div className="charge-row"><span>Exit time</span><strong>{session ? new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(now || session.entryTimestamp)) : '—'}</strong></div>
               <div className="charge-row"><span>Parked duration</span><strong>{session ? durationLabel(session, now) : '—'}</strong></div>
-              <div className="charge-row"><span>Rate · first hour</span><strong>{money(session ? 4 : 0)}</strong></div>
-              <div className="charge-row"><span>Discount</span><strong>$0.00</strong></div>
-              <div className="charge-total"><span>Total due</span><strong>{money(fee)}</strong></div>
+              <div className="charge-row"><span>Currency</span><strong>{checkout?.currency || '—'}</strong></div>
+              <div className="charge-row"><span>Duration</span><strong>{durationMinutes || '—'} min</strong></div>
+              <div className="charge-total"><span>Backend calculated total</span><strong>{checkout ? money(fee, checkout.currency) : '—'}</strong></div>
             </Panel>
-            <div className="inline-notice"><Icon name="activity" size={15} /><span>Confirming exit closes the session and makes the space available immediately.</span></div>
+            <div className="inline-notice"><Icon name="activity" size={15} /><span>The backend releases the space only after successful payment.</span></div>
           </aside>
         </div>
       )}
@@ -637,20 +655,22 @@ export function ProcessExitPage({ initialSession, onNavigate }) {
 
 export function ActivityLogPage() {
   const { activeLocation, activities } = useParking()
+  const currentTime = useCurrentTime()
   const [search, setSearch] = useState('')
   const [eventType, setEventType] = useState('All event types')
   const [period, setPeriod] = useState('Today')
   const [page, setPage] = useState(1)
   const pageSize = 8
-  const today = dateKey(new Date(activities[0]?.timestamp ?? 0))
+  const today = dateKey(new Date(currentTime || 1))
   const todayEvents = activities.filter((activity) => activity.date === today)
+  const activityTypes = [...new Set(activities.map((activity) => activity.type))].sort()
   const filtered = useMemo(() => activities.filter((activity) => {
     if (eventType !== 'All event types' && activity.type !== eventType) return false
     if (period === 'Today' && activity.date !== today) return false
     const referenceTimestamp = activities[0]?.timestamp ?? activity.timestamp
     if (period === 'Last 7 days' && referenceTimestamp - activity.timestamp > 7 * 24 * 60 * 60 * 1000) return false
     const query = search.trim().toLowerCase()
-    return !query || [activity.type, activity.licensePlate, activity.slotLabel, activity.attendant, activity.ticketNumber].some((value) => value.toLowerCase().includes(query))
+    return !query || [activity.type, activity.description, activity.licensePlate, activity.slotLabel, activity.attendant, activity.ticketNumber].some((value) => value.toLowerCase().includes(query))
   }), [activities, eventType, period, search, today])
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const rows = filtered.slice((Math.min(page, pageCount) - 1) * pageSize, Math.min(page, pageCount) * pageSize)
@@ -677,16 +697,16 @@ export function ActivityLogPage() {
         actions={<button type="button" className="button button-outline" onClick={handleExport}><Icon name="download" size={15} /> Export CSV</button>}
       />
       <div className="workspace-metrics metrics-three">
-        <MetricCard label="Vehicle entries" value={todayEvents.filter((item) => item.type === 'Vehicle entered').length} note="Today · current location" icon="arrow" />
-        <MetricCard label="Vehicle exits" value={todayEvents.filter((item) => item.type === 'Vehicle exited').length} note="Today · current location" icon="exit" />
-        <MetricCard label="Space updates" value={todayEvents.filter((item) => item.type.includes('Space')).length} note="Today · current location" icon="parking" />
+        <MetricCard label="Session entries" value={todayEvents.filter((item) => item.type === 'PARKING_SESSION_CREATED').length} note="Today · current facility" icon="arrow" />
+        <MetricCard label="Completed sessions" value={todayEvents.filter((item) => item.type === 'PARKING_SESSION_COMPLETED').length} note="Today · current facility" icon="exit" />
+        <MetricCard label="Audit events" value={todayEvents.length} note="Today · current facility" icon="parking" />
       </div>
       <Panel className="data-table-panel">
         <PanelHeading title="Recent activity" description={`${new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())} · local time`} />
         <div className="table-tools">
           <SearchField value={search} onChange={(value) => { setSearch(value); setPage(1) }} placeholder="Search plate, space, or attendant" />
           <div className="table-filters">
-            <label className="select-control"><span className="sr-only">Filter event type</span><select value={eventType} onChange={(event) => { setEventType(event.target.value); setPage(1) }}><option>All event types</option><option>Vehicle entered</option><option>Vehicle exited</option><option>Space updated</option><option>Space released</option></select></label>
+            <label className="select-control"><span className="sr-only">Filter event type</span><select value={eventType} onChange={(event) => { setEventType(event.target.value); setPage(1) }}><option>All event types</option>{activityTypes.map((type) => <option key={type}>{type}</option>)}</select></label>
             <label className="select-control"><span className="sr-only">Filter time period</span><select value={period} onChange={(event) => { setPeriod(event.target.value); setPage(1) }}><option>Today</option><option>Last 7 days</option><option>All time</option></select></label>
           </div>
         </div>
@@ -697,7 +717,7 @@ export function ActivityLogPage() {
               {rows.map((activity) => (
                 <tr key={activity.id}>
                   <td><span className="event-cell"><span className={`activity-event-icon ${eventTone(activity.type)}`}><Icon name={eventIcon(activity.type)} size={14} /></span><strong>{activity.type}</strong></span></td>
-                  <td>{activity.licensePlate || `${activity.slotLabel} · ${activity.level}`}</td>
+                  <td>{activity.description || activity.licensePlate || activity.slotLabel}</td>
                   <td>{activity.source}</td>
                   <td>{activity.attendant}</td>
                   <td>{activity.time}</td>
@@ -718,7 +738,6 @@ export function LocationsPage({ onSwitchLocation }) {
   const [search, setSearch] = useState('')
   const [facilityType, setFacilityType] = useState('All facility types')
   const [notice, setNotice] = useState('')
-  const [operatorOpen, setOperatorOpen] = useState(false)
   const types = [...new Set(locations.map((location) => location.type))]
   const filtered = locations.filter((location) => (
     (facilityType === 'All facility types' || location.type === facilityType)
@@ -731,15 +750,11 @@ export function LocationsPage({ onSwitchLocation }) {
         title="Locations"
         description={pageDescriptions.Locations}
         eyebrow="MANAGEMENT / ORGANIZATION"
-        actions={<button type="button" className="button" onClick={() => setNotice('Adding a new facility is not enabled in this demo workspace.')}><Icon name="plus" size={15} /> Add location</button>}
+        actions={<button type="button" className="button button-outline" onClick={() => setNotice('The backend supports owner facility creation, but this frontend does not yet include a facility creation form.')}><Icon name="plus" size={15} /> Add location</button>}
       />
       <Panel className="operator-card">
         <span className="location-icon"><Icon name="building" size={20} /></span>
-        <div><p className="eyebrow">OPERATOR WORKSPACE</p><h2>Bayline Parking Group</h2><p>San Francisco Bay Area · {locations.length} facilities</p></div>
-        <div className="operator-action-wrap">
-          <button type="button" className="button button-outline" onClick={() => setOperatorOpen((open) => !open)}><Icon name="chevron" size={14} /> Switch operator</button>
-          {operatorOpen && <div className="operator-popover"><strong>Bayline Parking Group</strong><span>Current operator · {locations.length} facilities</span></div>}
-        </div>
+        <div><p className="eyebrow">ASSIGNED ORGANIZATION</p><h2>Your facilities</h2><p>Facilities assigned to your authenticated account · {locations.length} total</p></div>
       </Panel>
       {notice && <div className="inline-notice location-notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}><Icon name="x" size={14} /></button></div>}
       <div className="workspace-metrics metrics-three location-metrics">
@@ -781,11 +796,26 @@ export function ReportsPage() {
   const [statusFilter, setStatusFilter] = useState('All statuses')
   const [period, setPeriod] = useState('Last 30 days')
   const [page, setPage] = useState(1)
+  const [revenueData, setRevenueData] = useState(null)
+  const [revenueError, setRevenueError] = useState('')
   const pageSize = 10
+  useEffect(() => {
+    const end = new Date()
+    const start = new Date(end)
+    if (period === 'Today') start.setHours(0, 0, 0, 0)
+    else if (period === 'Last 7 days') start.setDate(start.getDate() - 6)
+    else if (period === 'Last 30 days') start.setDate(start.getDate() - 29)
+    const format = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    const facilityId = locations.find((item) => item.name === locationFilter)?.databaseId
+    getRevenueReport({ start_date: period === 'All time' ? undefined : format(start), end_date: period === 'All time' ? undefined : format(end), facility_id: facilityId })
+      .then((data) => { setRevenueData(data); setRevenueError('') })
+      .catch((error) => { setRevenueData(null); setRevenueError(error.message) })
+  }, [period, locationFilter, locations])
   const locationNameById = useMemo(() => new Map(locations.map((location) => [location.id, location.name])), [locations])
-  const referenceTimestamp = allSessions.reduce((latest, session) => (
+  const liveNow = useCurrentTime()
+  const referenceTimestamp = liveNow || allSessions.reduce((latest, session) => (
     Math.max(latest, session.exitTimestamp ?? session.entryTimestamp)
-  ), 0)
+  ), 1)
   const today = dateKey(new Date(referenceTimestamp))
   const filtered = useMemo(() => allSessions.filter((session) => {
     if (locationFilter !== 'All locations' && locationNameById.get(session.locationId) !== locationFilter) return false
@@ -828,7 +858,7 @@ export function ReportsPage() {
         <MetricCard label="Total sessions" value={networkStats.totalSessions} note="Active and completed" icon="ticket" />
         <MetricCard label="Active sessions" value={networkStats.activeSessions} note="Vehicles currently parked" icon="clock" />
         <MetricCard label="Available spaces" value={networkStats.availableSlots} note="Across all locations" icon="parking" />
-        <MetricCard label="Occupancy" value={`${networkStats.occupancyPercent}%`} note={`${networkStats.occupiedSlots} spaces occupied`} icon="activity" />
+        <MetricCard label="Successful revenue" value={revenueData ? money(Number(revenueData.total_successful_revenue)) : '—'} note={revenueError || `${revenueData?.successful_payment_count ?? 'Loading'} successful payments`} icon="activity" />
       </div>
       <Panel className="data-table-panel">
         <PanelHeading title="Parking session report" description="Filter and export entry and exit records across locations." />
@@ -868,9 +898,6 @@ export function ReportsPage() {
 }
 
 export function TeamAccessPage() {
-  const [search, setSearch] = useState('')
-  const filtered = teamMembers.filter((member) => `${member.name} ${member.email} ${member.role}`.toLowerCase().includes(search.trim().toLowerCase()))
-
   return (
     <>
       <PageHeader
@@ -878,25 +905,9 @@ export function TeamAccessPage() {
         description={pageDescriptions['Team & access']}
         eyebrow="MANAGEMENT / ORGANIZATION"
       />
-      <div className="workspace-metrics metrics-three">
-        <MetricCard label="Team members" value={teamMembers.length} note="Across all roles" icon="users" />
-        <MetricCard label="Active accounts" value={teamMembers.filter((member) => member.status === 'Active').length} note="Access enabled" icon="check" />
-        <MetricCard label="Roles" value={new Set(teamMembers.map((member) => member.role)).size} note="Owner, manager, and operations" icon="user" />
-      </div>
       <Panel className="data-table-panel">
-        <PanelHeading title="Team members" description="Demo accounts and their current role access." />
-        <div className="table-tools"><SearchField value={search} onChange={setSearch} placeholder="Search name, email, or role" /></div>
-        <div className="table-scroll">
-          <table className="workspace-table">
-            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Access</th></tr></thead>
-            <tbody>
-              {filtered.map((member) => (
-                <tr key={member.id}><td className="strong-cell">{member.name}</td><td>{member.email}</td><td>{member.role}</td><td><StatusBadge>Active</StatusBadge></td></tr>
-              ))}
-              {filtered.length === 0 && <EmptyRows colSpan={4}>No team members match your search.</EmptyRows>}
-            </tbody>
-          </table>
-        </div>
+        <PanelHeading title="Team accounts" description="Staff listing is not exposed by the current backend API." />
+        <p className="no-results">This page is unavailable until the backend provides a permission-scoped staff listing endpoint. No sample accounts are shown as real users.</p>
       </Panel>
     </>
   )

@@ -2,39 +2,96 @@
   "info": {
     "_postman_id": "d75e6fa6-9791-4aeb-a55e-58dd477a7ed8",
     "name": "ParkFlow Authentication",
-    "description": "Authentication, role authorization, and facility-scope checks for the ParkFlow Part 3 API. Configure local credentials and facility IDs before running. The collection defines expected checks; it does not claim that requests have been executed.",
+    "description": "Authentication, role authorization, and facility-scope checks for the ParkFlow Part 3 API. Configure local credentials and facility IDs before running; execution results are recorded in docs/FINAL_VERIFICATION_REPORT.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000" },
-    { "key": "ownerEmail", "value": "" },
-    { "key": "ownerPassword", "value": "" },
-    { "key": "managerEmail", "value": "" },
-    { "key": "managerPassword", "value": "" },
-    { "key": "cashierEmail", "value": "" },
-    { "key": "cashierPassword", "value": "" },
-    { "key": "inactiveEmail", "value": "" },
-    { "key": "inactivePassword", "value": "" },
-    { "key": "facilityId", "value": "1" },
-    { "key": "unassignedFacilityId", "value": "" },
-    { "key": "accessToken", "value": "" },
-    { "key": "managerToken", "value": "" },
-    { "key": "cashierToken", "value": "" },
-    { "key": "expiredToken", "value": "" },
-    { "key": "newEmail", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "ownerEmail",
+      "value": ""
+    },
+    {
+      "key": "ownerPassword",
+      "value": ""
+    },
+    {
+      "key": "managerEmail",
+      "value": ""
+    },
+    {
+      "key": "managerPassword",
+      "value": ""
+    },
+    {
+      "key": "cashierEmail",
+      "value": ""
+    },
+    {
+      "key": "cashierPassword",
+      "value": ""
+    },
+    {
+      "key": "inactiveEmail",
+      "value": ""
+    },
+    {
+      "key": "inactivePassword",
+      "value": ""
+    },
+    {
+      "key": "facilityId",
+      "value": "1"
+    },
+    {
+      "key": "unassignedFacilityId",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "managerToken",
+      "value": ""
+    },
+    {
+      "key": "cashierToken",
+      "value": ""
+    },
+    {
+      "key": "expiredToken",
+      "value": ""
+    },
+    {
+      "key": "newEmail",
+      "value": ""
+    }
   ],
   "item": [
     {
       "name": "Login as OWNER",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/login"
+        "url": "{{baseUrl}}/auth/login"
       },
       "event": [
         {
@@ -55,13 +112,22 @@
       "name": "Login as MANAGER",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"email\": \"{{managerEmail}}\",\n  \"password\": \"{{managerPassword}}\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/login"
+        "url": "{{baseUrl}}/auth/login"
       },
       "event": [
         {
@@ -81,13 +147,22 @@
       "name": "Login as CASHIER",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"email\": \"{{cashierEmail}}\",\n  \"password\": \"{{cashierPassword}}\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/login"
+        "url": "{{baseUrl}}/auth/login"
       },
       "event": [
         {
@@ -107,13 +182,22 @@
       "name": "Invalid login credentials",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"IncorrectPassword123\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/login"
+        "url": "{{baseUrl}}/auth/login"
       },
       "event": [
         {
@@ -132,13 +216,22 @@
       "name": "Login with inactive account",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"email\": \"{{inactiveEmail}}\",\n  \"password\": \"{{inactivePassword}}\"\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/login"
+        "url": "{{baseUrl}}/auth/login"
       },
       "event": [
         {
@@ -157,7 +250,7 @@
       "name": "GET profile without token",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/auth/me"
+        "url": "{{baseUrl}}/auth/me"
       },
       "event": [
         {
@@ -175,8 +268,13 @@
       "name": "GET profile with invalid JWT",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer not.a.valid.jwt" }],
-        "url": "{{baseUrl}}/api/auth/me"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer not.a.valid.jwt"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me"
       },
       "event": [
         {
@@ -194,9 +292,14 @@
       "name": "GET profile with expired JWT",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{expiredToken}}" }],
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{expiredToken}}"
+          }
+        ],
         "description": "Set expiredToken to a correctly signed JWT with an expired exp claim, using the local JWT_SECRET. Do not store the secret in this collection.",
-        "url": "{{baseUrl}}/api/auth/me"
+        "url": "{{baseUrl}}/auth/me"
       },
       "event": [
         {
@@ -214,8 +317,13 @@
       "name": "GET authenticated profile",
       "request": {
         "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
-        "url": "{{baseUrl}}/api/auth/me"
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/me"
       },
       "event": [
         {
@@ -259,15 +367,25 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"full_name\": \"Test Attendant\",\n  \"email\": \"{{newEmail}}\",\n  \"phone\": \"+254700000111\",\n  \"password\": \"SecurePassword123\",\n  \"role\": \"ATTENDANT\",\n  \"facility_ids\": [{{facilityId}}]\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/register"
+        "url": "{{baseUrl}}/auth/register"
       }
     },
     {
@@ -275,15 +393,25 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"full_name\": \"Duplicate Attendant\",\n  \"email\": \"{{newEmail}}\",\n  \"phone\": \"+254700000112\",\n  \"password\": \"SecurePassword123\",\n  \"role\": \"ATTENDANT\",\n  \"facility_ids\": [{{facilityId}}]\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/register"
+        "url": "{{baseUrl}}/auth/register"
       },
       "event": [
         {
@@ -302,15 +430,25 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{cashierToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cashierToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"full_name\": \"Unauthorized User\",\n  \"email\": \"blocked@example.test\",\n  \"password\": \"SecurePassword123\",\n  \"role\": \"ATTENDANT\",\n  \"facility_ids\": [{{facilityId}}]\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/register"
+        "url": "{{baseUrl}}/auth/register"
       },
       "event": [
         {
@@ -329,15 +467,25 @@
       "request": {
         "method": "POST",
         "header": [
-          { "key": "Authorization", "value": "Bearer {{managerToken}}" },
-          { "key": "Content-Type", "value": "application/json" }
+          {
+            "key": "Authorization",
+            "value": "Bearer {{managerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"full_name\": \"Outside Facility User\",\n  \"email\": \"outside@example.test\",\n  \"password\": \"SecurePassword123\",\n  \"role\": \"ATTENDANT\",\n  \"facility_ids\": [{{unassignedFacilityId}}]\n}",
-          "options": { "raw": { "language": "json" } }
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "url": "{{baseUrl}}/api/auth/register"
+        "url": "{{baseUrl}}/auth/register"
       },
       "event": [
         {
