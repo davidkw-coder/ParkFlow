@@ -27,13 +27,22 @@ test('protected profile route rejects missing tokens', async () => {
   assert.equal((await response.json()).success, false);
 });
 
-test('facility and slot APIs reject requests without authentication', async () => {
-  const [facilitiesResponse, slotsResponse] = await Promise.all([
+test('facility, slot, vehicle, and session APIs reject requests without authentication', async () => {
+  const [
+    facilitiesResponse,
+    slotsResponse,
+    vehiclesResponse,
+    sessionsResponse,
+  ] = await Promise.all([
     fetch(`${baseUrl}/api/facilities`),
     fetch(`${baseUrl}/api/slots/availability`),
+    fetch(`${baseUrl}/api/vehicles`),
+    fetch(`${baseUrl}/api/sessions/active`),
   ]);
   assert.equal(facilitiesResponse.status, 401);
   assert.equal(slotsResponse.status, 401);
+  assert.equal(vehiclesResponse.status, 401);
+  assert.equal(sessionsResponse.status, 401);
 });
 
 test('protected profile route rejects malformed tokens before database access', async () => {

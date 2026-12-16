@@ -1,7 +1,7 @@
 {
   "name": "Kwizera_David_ParkFlow_Backend",
   "version": "1.0.0",
-  "description": "ParkFlow backend authentication and authorization API",
+  "description": "ParkFlow backend authentication, facility, vehicle, and parking-session APIs",
   "main": "src/app.js",
   "scripts": {
     "start": "node src/server.js",

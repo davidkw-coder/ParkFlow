@@ -7,7 +7,9 @@ import { canCreateRole, hasFacilityAccess } from '../src/utils/permissions.js';
 import { authorizeRoles } from '../src/middleware/roleMiddleware.js';
 import { requireFacilityAccess } from '../src/middleware/facilityAccessMiddleware.js';
 import { getJwtSecret } from '../src/config/env.js';
-import { isPositiveDatabaseId } from '../src/utils/validation.js';
+import { isPositiveDatabaseId, isSafePhotoReference } from '../src/utils/validation.js';
+import { normalizeRegistration } from '../src/utils/normalizeRegistration.js';
+import { generateTicketNumber } from '../src/utils/generateTicket.js';
 
 process.env.JWT_SECRET = 'test-only-secret-with-at-least-32-characters';
 
@@ -31,6 +33,24 @@ test('database ID validation rejects zero, malformed, and out-of-range values', 
   assert.equal(isPositiveDatabaseId('0'), false);
   assert.equal(isPositiveDatabaseId('1 OR 1=1'), false);
   assert.equal(isPositiveDatabaseId('18446744073709551616'), false);
+});
+
+test('vehicle registrations normalize separators and case consistently', () => {
+  assert.equal(normalizeRegistration(' rab 123-a '), 'RAB123A');
+  assert.equal(normalizeRegistration('KDA123A'), 'KDA123A');
+});
+
+test('parking tickets include a UTC date and a random uppercase suffix', () => {
+  const ticket = generateTicketNumber(new Date('2026-12-16T07:30:00.000Z'));
+  assert.match(ticket, /^PF-20261216-[A-F0-9]{12}$/);
+});
+
+test('photo references allow safe URLs and upload references, not arbitrary paths', () => {
+  assert.equal(isSafePhotoReference('uploads/vehicles/car-123.jpg'), true);
+  assert.equal(isSafePhotoReference('https://cdn.example.test/car-123.jpg'), true);
+  assert.equal(isSafePhotoReference('../../private/car.jpg'), false);
+  assert.equal(isSafePhotoReference('file:///private/car.jpg'), false);
+  assert.equal(isSafePhotoReference('http://cdn.example.test/car.jpg'), false);
 });
 
 test('role middleware distinguishes missing identity from insufficient role', async () => {
