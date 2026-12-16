@@ -27,6 +27,26 @@ test('protected profile route rejects missing tokens', async () => {
   assert.equal((await response.json()).success, false);
 });
 
+test('health reports database connectivity without exposing connection details', async () => {
+  const response = await fetch(`${baseUrl}/api/health`);
+  const body = await response.json();
+  assert.ok([200, 503].includes(response.status));
+  assert.equal(body.success, response.status === 200);
+  assert.ok(['connected', 'disconnected'].includes(body.data.database));
+  assert.equal(body.data.application, 'ParkFlow Backend');
+  assert.equal(Object.hasOwn(body.data, 'host'), false);
+  assert.equal(Object.hasOwn(body.data, 'password'), false);
+});
+
+test('security headers and configured frontend CORS origin are applied', async () => {
+  const response = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: 'http://localhost:5173' },
+  });
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('x-frame-options'), 'DENY');
+  assert.equal(response.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+});
+
 test('facility, slot, vehicle, and session APIs reject requests without authentication', async () => {
   const [
     facilitiesResponse,

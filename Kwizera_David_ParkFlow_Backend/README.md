@@ -25,6 +25,31 @@ Requirements: Node.js 20+ and a MySQL 8.0.16+ server (or a compatible MariaDB se
 
 The server checks the JWT configuration and MySQL connection before listening on `PORT`.
 
+## Part 8 readiness and deployment
+
+The API is configured through `.env`; `.env` files and dependencies are ignored by Git. Set `NODE_ENV=production`, `PORT`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, a randomly generated `JWT_SECRET` of at least 32 bytes, `JWT_EXPIRES_IN`, and `CLIENT_URL` to the exact deployed frontend origin. `CLIENT_URL` accepts a comma-separated list for multiple trusted origins. The API applies restrictive HTTP security headers, an origin allowlist, a 16 KB JSON limit, and login/registration rate limits. Run behind HTTPS at the hosting platform or reverse proxy. Do not enable Express proxy trust until the trusted proxy topology is known.
+
+The health endpoint is `GET /api/health`; it returns HTTP 200 when MySQL answers `SELECT 1` and 503 otherwise. API documentation is in [`docs/openapi.yaml`](./docs/openapi.yaml); frontend setup and current data-shape differences are in [`docs/FRONTEND_INTEGRATION.md`](./docs/FRONTEND_INTEGRATION.md). Five Postman collections are under `docs/` and use a `baseUrl` variable. They have been inspected as JSON but have not been executed in this environment. Import schema updates from `database/migrations/` only against a reviewed database; the vehicle timestamp index and unique payment-reference migrations are intended for existing deployments.
+
+The test command is `pnpm test`. It runs Node's built-in test runner. Database integration tests require a separate disposable schema configured through `TEST_DB_*` variables; they skip when that configuration is absent. Do not point these variables at production data. Existing automated results and skips should be reviewed from the command output before submission.
+
+## Project layout
+
+```text
+src/config/       environment and MySQL pool
+src/controllers/  HTTP handlers
+src/middleware/   authentication, roles, validation, errors
+src/routes/       REST endpoints
+src/services/     database-backed business operations
+src/utils/        fee, token, validation, transaction helpers
+database/         schema and migrations
+docs/             OpenAPI, integration notes, Postman collections
+test/             unit/API and optional MySQL integration tests
+scripts/          local OWNER bootstrap
+```
+
+There is no deployment URL yet. Deployment remains a hosting and MySQL provisioning step; after setting production environment variables, apply the schema/migrations, provision an OWNER securely, start with `pnpm start`, and verify `/api/health`. Logout is stateless and does not revoke issued JWTs. Mobile Money is simulated; image upload, frontend adapter integration, shared distributed rate-limit storage, and token revocation are not implemented.
+
 ## Initial OWNER account
 
 The SQL file deliberately creates no users or example credentials. Before using protected registration, create the first OWNER from a trusted local terminal after configuring the database:

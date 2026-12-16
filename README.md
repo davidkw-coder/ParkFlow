@@ -140,3 +140,17 @@ For a production deployment, replace the mock authentication and in-memory state
 
 No license has been specified for this project.
 
+# ParkFlow
+
+ParkFlow is a parking facility management application with a React/Vite frontend and a Node.js, Express, and MySQL backend.
+
+The final assessment backend is in [`Kwizera_David_ParkFlow_Backend/`](./Kwizera_David_ParkFlow_Backend/). Follow its [setup and deployment guide](./Kwizera_David_ParkFlow_Backend/README.md), review the [OpenAPI contract](./Kwizera_David_ParkFlow_Backend/docs/openapi.yaml), and use the [frontend integration notes](./Kwizera_David_ParkFlow_Backend/docs/FRONTEND_INTEGRATION.md). The frontend is currently a separate Vite application and still uses mock operational data.
+
+## Quick start
+
+1. Set up MySQL and import `Kwizera_David_ParkFlow_Backend/database/parkflow.sql`.
+2. In PowerShell, run `cd Kwizera_David_ParkFlow_Backend; Copy-Item .env.example .env`, configure `.env`, and generate a private JWT secret of at least 32 characters.
+3. Run `pnpm install`, `pnpm test`, and `pnpm start` from the backend folder.
+4. Check `http://localhost:5000/api/health`.
+
+Never commit `.env` or real credentials. See the backend README for owner provisioning, API details, test database requirements, and deployment configuration.

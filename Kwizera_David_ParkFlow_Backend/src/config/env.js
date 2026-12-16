@@ -39,6 +39,8 @@ export const config = Object.freeze({
   bcryptSaltRounds,
   simulatedMobileMoneySuccessRate,
   parkingCurrency,
+  clientUrls: (process.env.CLIENT_URL ?? 'http://localhost:5173')
+    .split(',').map((origin) => origin.trim()).filter(Boolean),
   database: Object.freeze({
     host: process.env.DB_HOST ?? 'localhost',
     port: dbPort,
@@ -58,4 +60,14 @@ export function getJwtSecret() {
 
 export function validateRuntimeConfig() {
   getJwtSecret();
+  if (config.nodeEnv === 'production') {
+    for (const name of ['DB_HOST', 'DB_USER', 'DB_NAME']) {
+      if (!process.env[name]?.trim()) {
+        throw new Error(`${name} must be configured in production.`);
+      }
+    }
+    if (!process.env.DB_PASSWORD) {
+      throw new Error('DB_PASSWORD must be configured in production.');
+    }
+  }
 }

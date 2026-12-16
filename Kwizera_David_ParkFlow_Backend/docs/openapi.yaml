@@ -1,0 +1,247 @@
+openapi: 3.0.3
+info:
+  title: ParkFlow Backend API
+  version: 1.0.0
+  description: REST API. Responses use a success/message/data envelope; errors use success=false and message.
+servers:
+  - url: http://localhost:5000/api
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: API and database health
+      responses:
+        '200': { description: Database connected }
+        '503': { description: Database unavailable }
+  /auth/login:
+    post:
+      security: []
+      summary: Login (rate limited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Login' }
+      responses:
+        '200': { description: Access token and profile }
+        '401': { description: Invalid credentials }
+        '400': { description: Invalid input }
+        '429': { description: Rate limit exceeded }
+  /auth/register:
+    post:
+      summary: Create a scoped user (OWNER or MANAGER)
+      responses:
+        '201': { description: User created }
+        '400': { description: Invalid input }
+        '401': { description: Missing or invalid token }
+        '403': { description: Role or facility denied }
+        '409': { description: Duplicate email }
+  /auth/me:
+    get:
+      summary: Current active user and facility assignments
+      responses:
+        '200': { description: User profile }
+        '401': { description: Missing or invalid token }
+  /auth/logout:
+    post:
+      summary: Client logout acknowledgement; JWT remains valid until expiry
+      responses:
+        '200': { description: Logout acknowledged }
+        '401': { description: Missing or invalid token }
+  /facilities:
+    get:
+      summary: List assigned facilities
+      responses:
+        '200': { description: Assigned facilities }
+    post:
+      summary: Create facility (OWNER)
+      responses:
+        '201': { description: Facility created }
+        '403': { description: Role denied }
+  /facilities/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      summary: Get assigned facility
+      responses:
+        '200': { description: Facility }
+        '404': { description: Not found or out of scope }
+    put:
+      summary: Update assigned facility (OWNER)
+      responses:
+        '200': { description: Updated facility }
+        '403': { description: Role or facility denied }
+  /facilities/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    patch:
+      summary: Change facility active status (OWNER)
+      responses:
+        '200': { description: Updated facility }
+        '409': { description: Active sessions prevent deactivation }
+  /slots:
+    get:
+      summary: List assigned slots; optional facility_id and status
+      parameters:
+        - { in: query, name: facility_id, schema: { type: integer } }
+        - { in: query, name: status, schema: { type: string, enum: [AVAILABLE, OCCUPIED, MAINTENANCE] } }
+      responses:
+        '200': { description: Slots }
+    post:
+      summary: Create slot (OWNER or MANAGER)
+      responses:
+        '201': { description: Slot created }
+        '409': { description: Duplicate slot or capacity conflict }
+  /slots/availability:
+    get:
+      summary: Slot availability, optionally filtered by facility_id
+      responses:
+        '200': { description: Availability data }
+  /slots/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      summary: Get assigned slot
+      responses:
+        '200': { description: Slot }
+        '404': { description: Not found or out of scope }
+    put:
+      summary: Update slot (OWNER or MANAGER)
+      responses:
+        '200': { description: Updated slot }
+        '409': { description: Slot has active session }
+  /slots/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    patch:
+      summary: Change slot status (OWNER or MANAGER)
+      responses:
+        '200': { description: Updated slot }
+        '409': { description: Slot has active session }
+  /vehicles:
+    get:
+      summary: List vehicles with assigned facility history; supports registration_number, facility_id, page, limit
+      responses:
+        '200': { description: Paginated vehicle records }
+    post:
+      summary: Register vehicle and create active session (ATTENDANT)
+      responses:
+        '201': { description: Vehicle, session, and occupied slot }
+        '409': { description: Vehicle already active or slot occupied }
+  /vehicles/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      summary: Vehicle and scoped parking history
+      responses:
+        '200': { description: Vehicle record }
+        '404': { description: Not found or out of scope }
+  /sessions/active:
+    get:
+      summary: List active sessions; supports facility_id, page, limit
+      responses:
+        '200': { description: Paginated active sessions }
+  /sessions/search:
+    get:
+      summary: Search active sessions by q (registration, ticket, or slot); supports facility_id, page, limit
+      responses:
+        '200': { description: Matching sessions }
+  /sessions/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      summary: Get assigned session
+      responses:
+        '200': { description: Session }
+        '404': { description: Not found or out of scope }
+  /sessions/{id}/checkout:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      summary: Calculate authoritative checkout fee (OWNER, MANAGER, CASHIER)
+      responses:
+        '200': { description: Fee summary; session remains active }
+        '409': { description: Session is not active }
+  /payments:
+    get:
+      summary: List scoped payments; supports facility_id, method, status, from, to, page, limit
+      responses:
+        '200': { description: Paginated payments }
+    post:
+      summary: Process cash or simulated Mobile Money payment
+      responses:
+        '201': { description: Payment attempt and session result }
+        '400': { description: Amount mismatch or invalid data }
+        '409': { description: Duplicate/conflicting payment }
+  /payments/{id}:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      summary: Get scoped payment
+      responses:
+        '200': { description: Payment }
+        '404': { description: Not found or out of scope }
+  /payments/{id}/receipt:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    get:
+      summary: Get receipt for successful payment
+      responses:
+        '200': { description: Receipt }
+        '409': { description: Payment is not successful }
+  /payments/{id}/confirm:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      summary: Explicitly confirm pending payment (OWNER or MANAGER)
+      responses:
+        '200': { description: Confirmed and session completed }
+        '403': { description: Role denied }
+  /payments/{id}/void:
+    parameters: [{ $ref: '#/components/parameters/id' }]
+    post:
+      summary: Void pending payment (OWNER or MANAGER)
+      responses:
+        '200': { description: Voided; session remains active }
+        '403': { description: Role denied }
+  /dashboard/overview:
+    get:
+      summary: Scoped dashboard statistics; optional facility_id
+      responses:
+        '200': { description: Dashboard metrics }
+  /reports/revenue:
+    get:
+      summary: Revenue report (successful payments only); supports start_date, end_date, facility_id, payment_method
+      responses:
+        '200': { description: Revenue aggregates }
+  /reports/sessions:
+    get:
+      summary: Session report; supports date range, facility_id, status, vehicle_type, page, limit
+      responses:
+        '200': { description: Paginated sessions }
+  /reports/vehicles:
+    get:
+      summary: Vehicle report; supports date range, facility_id, vehicle_type, registration_number, page, limit
+      responses:
+        '200': { description: Paginated vehicles }
+  /reports/occupancy:
+    get:
+      summary: Occupancy report; supports facility_id and date range
+      responses:
+        '200': { description: Occupancy aggregates }
+  /audit-logs:
+    get:
+      summary: Scoped audit logs; supports facility_id, user_id, action, entity_type, start_date, end_date, page, limit
+      responses:
+        '200': { description: Paginated audit logs }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    id:
+      in: path
+      name: id
+      required: true
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    Login:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 12 }
