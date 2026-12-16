@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { param, query } from 'express-validator';
 import * as sessionController from '../controllers/sessionController.js';
 import { authenticate } from '../middleware/authMiddleware.js';
+import { authorizeRoles } from '../middleware/roleMiddleware.js';
 import { validateRequest } from '../middleware/validationMiddleware.js';
 import { isPositiveDatabaseId } from '../utils/validation.js';
 
@@ -60,6 +61,14 @@ router.get(
   [sessionIdValidator],
   validateRequest,
   sessionController.getById,
+);
+router.post(
+  '/:id/checkout',
+  authenticate,
+  authorizeRoles('OWNER', 'MANAGER', 'CASHIER'),
+  sessionIdValidator,
+  validateRequest,
+  sessionController.checkout,
 );
 
 export default router;

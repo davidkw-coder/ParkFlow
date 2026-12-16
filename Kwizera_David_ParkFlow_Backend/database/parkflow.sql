@@ -204,7 +204,7 @@ CREATE TABLE IF NOT EXISTS payments (
   PRIMARY KEY (id),
   CONSTRAINT uq_payments_successful_session UNIQUE (successful_session_id),
   KEY idx_payments_session_status (parking_session_id, status),
-  KEY idx_payments_reference (payment_reference),
+  CONSTRAINT uq_payments_reference UNIQUE (payment_reference),
   KEY idx_payments_received_by (received_by),
   KEY idx_payments_paid_at (paid_at),
   CONSTRAINT chk_payments_amount CHECK (amount >= 0),

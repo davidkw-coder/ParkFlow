@@ -59,10 +59,16 @@ The complete table list is `users`, `facilities`, `facility_users`, `vehicles`, 
 - Normalize vehicle registration numbers before writing: uppercase them and remove spaces and separators. The column uses a case-insensitive unique constraint, but applications must apply the same normalization consistently.
 - Database unique indexes allow only one `ACTIVE` session for a vehicle and one for a slot. Handle duplicate-key errors on concurrent vehicle entry attempts.
 - Register a vehicle and occupy its slot in one transaction. Lock the relevant slot/facility rows and check capacity and slot status in that transaction; `total_capacity` is not automatically synchronized with slot rows.
-- Checkout, duration/fee calculation, session completion, slot release, and payment recording should be coordinated transactionally. Resolve the effective pricing rule and define rounding/grace-period policy in backend logic.
-- Only one `SUCCESS` payment is permitted for a session. The unique constraint prevents concurrent duplicate successes; transaction logic must still validate the amount and session state. Multiple pending, failed, or voided attempts are allowed.
+- Checkout calculates, but does not finalize, the fee. The implemented policy applies grace once, rounds billable time up to whole hours, applies the minimum only to a non-zero bill, and applies an optional maximum per consecutive 24-hour billing block. Monetary calculations use integer cents in the backend.
+- Payment submission must lock and recheck the active session, facility, slot, and effective pricing rule, verify the submitted amount, then write the payment/audit rows, complete the session, and release the slot in one transaction. A failed simulated Mobile Money attempt is retained as `FAILED`; the session and slot remain active/occupied.
+- Only one `SUCCESS` payment is permitted for a session, and payment references are unique. The constraints prevent concurrent duplicate successes/references; transaction logic must still validate the amount and session state. Multiple pending, failed, or voided attempts are allowed.
+- Mobile Money in this backend is a configurable simulation, not a provider integration. `PARKING_CURRENCY` and `SIMULATED_MOBILE_MONEY_SUCCESS_RATE` belong in backend configuration, not in this schema.
 - Avoid overlapping effective pricing periods for the same facility and vehicle type; MySQL does not provide a simple exclusion constraint for these ranges.
 - Soft-disable users and facilities instead of deleting records used by history. Session registration, slot, vehicle, facility, and payment foreign keys restrict deletion to protect historical records. Audit user/facility references are the exception and are nulled to retain the log.
 - Generate password hashes in the backend using a suitable password-hashing library; never insert plaintext passwords or placeholder hashes. Store the deployment's currency consistently in backend configuration because the schema intentionally does not assume a currency.
 
 The script inserts idempotent reference rows using stable sample IDs. It does not create accounts, authenticate users, process payments, or implement parking APIs.
+
+### Existing database migration
+
+The fresh-install script creates a unique index on `payments.payment_reference`. If the database was created using an earlier version of the script, inspect and apply [`migrations/20261216_unique_payment_reference.sql`](./migrations/20261216_unique_payment_reference.sql) once before starting the payment API. Its preflight query must return no duplicate non-null references; resolve any duplicates before running the `ALTER TABLE`. Do not run that migration on a fresh install, where the unique constraint already exists.

@@ -1,6 +1,6 @@
-# ParkFlow backend: authentication, facility operations, vehicles, and sessions
+# ParkFlow backend: authentication, facility operations, vehicles, checkout, and payments
 
-This backend implements the Part 3 authentication layer, Part 4 facility/slot APIs, and Part 5 vehicle registration and active-session APIs against the MySQL schema in [`database/parkflow.sql`](./database/parkflow.sql). Checkout, payments, receipts, and session completion are not implemented.
+This backend implements the Part 3 authentication layer, Part 4 facility/slot APIs, Part 5 vehicle registration and active-session APIs, and Part 6 checkout and payments against the MySQL schema in [`database/parkflow.sql`](./database/parkflow.sql).
 
 ## Setup
 
@@ -98,7 +98,7 @@ Vehicle registration accepts `registration_number`, `vehicle_type`, `facility_id
 
 Registration is atomic. The service locks the active attendant, then the facility row, verifies the current assignment and facility status, and locks the selected slot before reading or creating a vehicle, inserting an ACTIVE session, and marking the slot OCCUPIED. The facility-before-slot order matches Part 4's slot-management and deactivation transactions. Any failure rolls back the vehicle/session changes and slot update. This intentionally locks the facility row, so simultaneous entries at a single facility are serialized to remain safe with the existing facility deactivation and slot-management lock order.
 
-The existing schema already enforces unique ticket numbers and uses generated unique indexes to permit at most one ACTIVE session per vehicle and per slot. The service also checks for an active session while holding the existing vehicle row lock; database uniqueness remains the final guard against concurrent duplicate entry. Tickets use a UTC date plus a cryptographically random suffix; ticket-key collisions are retried, and the unique database index is authoritative. Vehicles with completed historical sessions may return and reuse their existing vehicle record. Entry time comes from MySQL's UTC clock; the API does not accept entry time, ticket, session status, or user ID from the client. No fees are calculated.
+The existing schema already enforces unique ticket numbers and uses generated unique indexes to permit at most one ACTIVE session per vehicle and per slot. The service also checks for an active session while holding the existing vehicle row lock; database uniqueness remains the final guard against concurrent duplicate entry. Tickets use a UTC date plus a cryptographically random suffix; ticket-key collisions are retried, and the unique database index is authoritative. Vehicles with completed historical sessions may return and reuse their existing vehicle record. Entry time comes from MySQL's UTC clock; the API does not accept entry time, ticket, session status, or user ID from the client. Fees are calculated only during checkout using the facility's effective pricing rule.
 
 Registration response example:
 
@@ -125,6 +125,26 @@ List endpoints return `data.items` and `data.pagination` (`page`, `limit`, `tota
 
 The frontend is available, but its registration and active-session pages currently use an in-memory mock context. They use string facility/slot IDs and expect fields such as `licensePlate`, `ticketNumber`, `slotLabel`, `entryDate`, and `entryTime`; the API uses database IDs and snake_case fields. The frontend also previews image data locally, while this API deliberately accepts only a file reference/URL. No frontend changes or implicit upload service were made; a future integration needs an adapter and a secure upload flow. The current schema also does not store slot floor/level, zone, vehicle make/model, or color.
 
+## Checkout, payment, and receipt routes
+
+These routes require a bearer token. Checkout, payment submission, payment lists, payment details, and receipts are available to OWNER, MANAGER, and CASHIER users assigned to the facility. Only OWNER and MANAGER can confirm or void a pending attempt.
+
+| Method | Path | Access |
+| --- | --- | --- |
+| `POST` | `/api/sessions/:id/checkout` | OWNER, MANAGER, or CASHIER assigned to the facility |
+| `POST` | `/api/payments` | OWNER, MANAGER, or CASHIER assigned to the facility |
+| `GET` | `/api/payments` | OWNER, MANAGER, or CASHIER; supports `facility_id`, `method`, `status`, `from`, `to`, `page`, and `limit` |
+| `GET` | `/api/payments/:id` | OWNER, MANAGER, or CASHIER assigned to the facility |
+| `GET` | `/api/payments/:id/receipt` | OWNER, MANAGER, or CASHIER; successful payments only |
+| `POST` | `/api/payments/:id/confirm` | OWNER or MANAGER assigned to the facility |
+| `POST` | `/api/payments/:id/void` | OWNER or MANAGER assigned to the facility |
+
+Checkout returns a fee summary without completing the session or releasing its slot. Fee calculation uses integer cents: the grace period applies once, billable time is rounded up to whole hours, the minimum is applied to a non-zero bill, and the optional daily maximum applies to each consecutive 24-hour billing block. The selected pricing rule must be active and effective at the MySQL checkout timestamp. Payment submission recalculates the fee inside the transaction and requires the submitted amount to match exactly.
+
+Cash succeeds immediately. Mobile Money is a server-side simulation, not a provider integration: a configurable random outcome is recorded as SUCCESS or FAILED. On success, the payment, session completion, slot release, and audit records commit together. On failure, a FAILED attempt is retained and the session and occupied slot stay unchanged. `PARKING_CURRENCY` is an ISO-style three-letter code (default `USD`); `SIMULATED_MOBILE_MONEY_SUCCESS_RATE` is an integer from 0 to 100 (default `90`). Set the rate to `100` or `0` for deterministic development tests. Do not treat this simulator as a real payment integration.
+
+The database permits multiple failed, pending, or voided attempts, but only one SUCCESS per session and one unique payment reference. The transaction locks the current session/facility/slot context, recalculates pricing, writes payment and audit data, and completes the session atomically. Confirmation and void routes support pending attempts from asynchronous/future workflows; the current synchronous payment endpoint finalizes its attempt in the same request and does not leave a PENDING row committed.
+
 ## Testing with Postman
 
 Import [`docs/ParkFlow_Authentication.postman_collection.json`](./docs/ParkFlow_Authentication.postman_collection.json). Set the collection variables for `baseUrl`, the provisioned owner/manager/cashier credentials, active facility IDs, and an unassigned facility ID. Run the corresponding login requests before requests that need `accessToken`, `managerToken`, or `cashierToken`.
@@ -136,3 +156,7 @@ For the expired-token case, set `expiredToken` to a correctly signed JWT whose `
 Import [`docs/ParkFlow_Facilities_Slots.postman_collection.json`](./docs/ParkFlow_Facilities_Slots.postman_collection.json) to exercise facilities and slots. Set owner/attendant tokens, an assigned facility ID, and a different unauthorized facility/slot ID. The collection includes request assertions but does not imply Postman requests were executed.
 
 Import [`docs/ParkFlow_Vehicle_Registration_Sessions.postman_collection.json`](./docs/ParkFlow_Vehicle_Registration_Sessions.postman_collection.json) for vehicle and session requests. Set `token` to an assigned ATTENDANT token, `unauthorizedToken` to an attendant assigned to a different facility, and update the facility, available-slot, maintenance-slot, and unauthorized-facility variables for the target database. The successful registration request stores the returned vehicle, session, ticket, and slot identifiers for later requests. The collection includes assertions but does not imply its requests were run.
+
+Import [`docs/ParkFlow_Payments_Checkout.postman_collection.json`](./docs/ParkFlow_Payments_Checkout.postman_collection.json) for checkout and payment checks. Set `cashierToken`, `managerToken`, active session IDs, and the expected quote amounts for the target database. A successful cash payment completes its session, so run validation requests first and use a separate active session for the Mobile Money case. The pending confirm/void examples require a pending payment created by an asynchronous test workflow. Collection scripts assert response shapes; importing the collection does not execute its requests.
+
+Run `pnpm test` for unit and HTTP-level checks that do not require MySQL. The isolated payment integration tests are opt-in and use a temporary schema; run them with `RUN_PAYMENT_DB_TESTS=1` and a test database account configured in the environment. The integration suite was verified with the simulator set to both `100` and `0`. Do not point test setup at a production database.

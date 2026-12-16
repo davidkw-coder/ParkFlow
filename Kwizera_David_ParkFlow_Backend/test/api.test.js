@@ -33,16 +33,22 @@ test('facility, slot, vehicle, and session APIs reject requests without authenti
     slotsResponse,
     vehiclesResponse,
     sessionsResponse,
+    checkoutResponse,
+    paymentsResponse,
   ] = await Promise.all([
     fetch(`${baseUrl}/api/facilities`),
     fetch(`${baseUrl}/api/slots/availability`),
     fetch(`${baseUrl}/api/vehicles`),
     fetch(`${baseUrl}/api/sessions/active`),
+    fetch(`${baseUrl}/api/sessions/1/checkout`, { method: 'POST' }),
+    fetch(`${baseUrl}/api/payments`),
   ]);
   assert.equal(facilitiesResponse.status, 401);
   assert.equal(slotsResponse.status, 401);
   assert.equal(vehiclesResponse.status, 401);
   assert.equal(sessionsResponse.status, 401);
+  assert.equal(checkoutResponse.status, 401);
+  assert.equal(paymentsResponse.status, 401);
 });
 
 test('protected profile route rejects malformed tokens before database access', async () => {

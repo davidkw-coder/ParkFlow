@@ -3,6 +3,7 @@ import {
   listActiveSessions,
   searchActiveSessions,
 } from '../services/sessionService.js';
+import { getCheckoutSummary } from '../services/checkoutService.js';
 
 export async function listActive(req, res, next) {
   try {
@@ -45,6 +46,19 @@ export async function getById(req, res, next) {
     return res.status(200).json({
       success: true,
       message: 'Parking session retrieved successfully.',
+      data,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function checkout(req, res, next) {
+  try {
+    const data = await getCheckoutSummary(req.params.id, req.user.id);
+    return res.status(200).json({
+      success: true,
+      message: 'Checkout fee calculated successfully.',
       data,
     });
   } catch (error) {
