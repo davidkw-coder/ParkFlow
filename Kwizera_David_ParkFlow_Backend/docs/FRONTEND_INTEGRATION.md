@@ -24,4 +24,8 @@ const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/facilities`, 
 const payload = await response.json();
 ```
 
-Errors use `{ "success": false, "message": "...", "errors": [] }` where validation details are present. The current React interface uses mock data and string IDs, while this API uses numeric IDs and snake_case; map these in a frontend adapter. Image references are accepted, but there is no upload endpoint.
+Errors use `{ "success": false, "message": "...", "errors": [] }` where validation details are present. The React frontend now uses the `VITE_API_BASE_URL` client and maps database IDs and snake_case response properties into the existing view model. Only the server decides access: the frontend sends the Bearer token returned by login and uses `/auth/me` to restore the current profile. Logout discards the browser token; JWTs remain valid until expiry.
+
+The frontend requests facilities, slots, active sessions, session reports, dashboard overview, audit logs, revenue reports, checkout fees, payments, and successful-payment receipts. Vehicle registration is available to the ATTENDANT role. Checkout is available to OWNER, MANAGER, and CASHIER; backend role and facility checks remain authoritative.
+
+The backend does not expose staff listing or vehicle-photo upload, and its current schema does not store vehicle make/model, slot level, or slot zone. The UI labels its photo/model/color values as preview/display-only and groups slots by slot-number prefix for its existing map layout. Facility creation and slot editing endpoints exist, but corresponding frontend forms are not present. `GET /api/health` is used to show when the API/database is unavailable; the frontend does not substitute mock operational data.
