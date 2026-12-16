@@ -1,0 +1,68 @@
+# ParkFlow database
+
+The database schema is in [`parkflow.sql`](./parkflow.sql). It targets MySQL 8.0.16 or later, uses InnoDB and `utf8mb4`, and creates the `parkflow_db` database itself.
+
+## Why MySQL
+
+MySQL provides relational constraints and transactions for the links between facilities, access assignments, slots, vehicles, sessions, payments, and audit records. InnoDB supports foreign keys and transaction-safe updates, while `DECIMAL` stores monetary values without floating-point rounding.
+
+## Create and import the database
+
+The script contains both `CREATE DATABASE IF NOT EXISTS parkflow_db` and `USE parkflow_db`, so no tables or database need to be created manually.
+
+### phpMyAdmin
+
+1. Sign in to phpMyAdmin using a MySQL account with permission to create databases.
+2. Select **Import** from the top navigation (do not select an existing database first).
+3. Choose `database/parkflow.sql`, keep the format set to **SQL**, and select **Import** or **Go**.
+4. Open `parkflow_db` in the database list to inspect its tables.
+
+If your phpMyAdmin configuration requires a database to be selected before import, create `parkflow_db` with the `utf8mb4` character set and `utf8mb4_unicode_ci` collation first, then import the file.
+
+### MySQL Workbench
+
+1. Connect to a MySQL 8.0.16+ server using an account allowed to create databases.
+2. Choose **File → Open SQL Script** and open `database/parkflow.sql`.
+3. Execute the full script using the lightning-bolt button.
+4. Refresh the **SCHEMAS** panel and expand `parkflow_db` → **Tables**.
+
+### Verify
+
+Run these statements in a query tab:
+
+```sql
+USE parkflow_db;
+SHOW TABLES;
+SHOW CREATE TABLE parking_sessions;
+SHOW CREATE TABLE payments;
+SELECT COUNT(*) AS facility_count FROM facilities;
+SELECT COUNT(*) AS slot_count FROM parking_slots;
+SELECT COUNT(*) AS pricing_rule_count FROM pricing_rules;
+```
+
+The reference data includes two facilities, fourteen slots, four vehicles, and six pricing rules. No user accounts or password hashes are seeded.
+
+## Tables and relationships
+
+- `facilities` has many `parking_slots` and `pricing_rules`.
+- `users` and `facilities` are many-to-many through `facility_users`; duplicate assignments are rejected.
+- `vehicles` can have many historical `parking_sessions`; each session belongs to one vehicle, one facility, and one slot.
+- A composite foreign key ensures that a session's slot belongs to that same facility.
+- `users` are referenced as the user registering a session, checking out a session, or receiving a payment.
+- `parking_sessions` have many `payments` attempts.
+- `audit_logs` can refer to a user and facility. Those references become `NULL` if the related record is deleted, preserving the audit entry.
+
+The complete table list is `users`, `facilities`, `facility_users`, `vehicles`, `parking_slots`, `pricing_rules`, `parking_sessions`, `payments`, and `audit_logs`.
+
+## Backend transaction and data rules
+
+- Normalize vehicle registration numbers before writing: uppercase them and remove spaces and separators. The column uses a case-insensitive unique constraint, but applications must apply the same normalization consistently.
+- Database unique indexes allow only one `ACTIVE` session for a vehicle and one for a slot. Handle duplicate-key errors on concurrent vehicle entry attempts.
+- Register a vehicle and occupy its slot in one transaction. Lock the relevant slot/facility rows and check capacity and slot status in that transaction; `total_capacity` is not automatically synchronized with slot rows.
+- Checkout, duration/fee calculation, session completion, slot release, and payment recording should be coordinated transactionally. Resolve the effective pricing rule and define rounding/grace-period policy in backend logic.
+- Only one `SUCCESS` payment is permitted for a session. The unique constraint prevents concurrent duplicate successes; transaction logic must still validate the amount and session state. Multiple pending, failed, or voided attempts are allowed.
+- Avoid overlapping effective pricing periods for the same facility and vehicle type; MySQL does not provide a simple exclusion constraint for these ranges.
+- Soft-disable users and facilities instead of deleting records used by history. Session registration, slot, vehicle, facility, and payment foreign keys restrict deletion to protect historical records. Audit user/facility references are the exception and are nulled to retain the log.
+- Generate password hashes in the backend using a suitable password-hashing library; never insert plaintext passwords or placeholder hashes. Store the deployment's currency consistently in backend configuration because the schema intentionally does not assume a currency.
+
+The script inserts idempotent reference rows using stable sample IDs. It does not create accounts, authenticate users, process payments, or implement parking APIs.
