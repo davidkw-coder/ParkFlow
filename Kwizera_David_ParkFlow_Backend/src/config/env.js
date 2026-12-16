@@ -61,13 +61,20 @@ export function getJwtSecret() {
 export function validateRuntimeConfig() {
   getJwtSecret();
   if (config.nodeEnv === 'production') {
-    for (const name of ['DB_HOST', 'DB_USER', 'DB_NAME']) {
+    for (const name of ['DB_HOST', 'DB_USER', 'DB_NAME', 'CLIENT_URL']) {
       if (!process.env[name]?.trim()) {
         throw new Error(`${name} must be configured in production.`);
       }
     }
     if (!process.env.DB_PASSWORD) {
       throw new Error('DB_PASSWORD must be configured in production.');
+    }
+    for (const origin of config.clientUrls) {
+      let parsed;
+      try { parsed = new URL(origin); } catch { throw new Error('CLIENT_URL must contain valid origin URLs.'); }
+      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) {
+        throw new Error('CLIENT_URL values must be exact HTTP or HTTPS origins without paths.');
+      }
     }
   }
 }

@@ -18,9 +18,16 @@
     {
       "name": "1. Login as OWNER",
       "request": {
-        "auth": { "type": "noauth" },
+        "auth": {
+          "type": "noauth"
+        },
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
@@ -34,7 +41,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('OWNER login returns 200', () => pm.response.to.have.status(200));",
-              "const data = pm.response.json().data;",
+              "var data = pm.response.json().data;",
               "pm.test('Login returns an OWNER access token', () => {",
               "  pm.expect(data.user.role).to.eql('OWNER');",
               "  pm.expect(data.accessToken).to.be.a('string');",
@@ -58,7 +65,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Dashboard overview returns 200', () => pm.response.to.have.status(200));",
-              "const data = pm.response.json().data;",
+              "var data = pm.response.json().data;",
               "pm.test('Dashboard includes live parking, session, vehicle, and revenue statistics', () => {",
               "  pm.expect(data.parking.total_slots).to.be.a('number');",
               "  pm.expect(data.sessions.active_sessions).to.be.a('number');",
@@ -282,7 +289,13 @@
       "request": {
         "auth": {
           "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{managerToken}}", "type": "string" }]
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{managerToken}}",
+              "type": "string"
+            }
+          ]
         },
         "method": "GET",
         "url": "{{baseUrl}}/audit-logs?user_id={{userId}}"
@@ -305,7 +318,13 @@
       "request": {
         "auth": {
           "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{managerToken}}", "type": "string" }]
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{managerToken}}",
+              "type": "string"
+            }
+          ]
         },
         "method": "GET",
         "url": "{{baseUrl}}/audit-logs?facility_id={{facilityId}}"
@@ -328,7 +347,13 @@
       "request": {
         "auth": {
           "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{cashierToken}}", "type": "string" }]
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{cashierToken}}",
+              "type": "string"
+            }
+          ]
         },
         "method": "GET",
         "url": "{{baseUrl}}/dashboard/overview?facility_id={{unauthorizedFacilityId}}"
@@ -350,7 +375,13 @@
       "request": {
         "auth": {
           "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{cashierToken}}", "type": "string" }]
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{cashierToken}}",
+              "type": "string"
+            }
+          ]
         },
         "method": "GET",
         "url": "{{baseUrl}}/audit-logs"
@@ -409,6 +440,13 @@
           }
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api",
+      "type": "string"
     }
   ]
 }

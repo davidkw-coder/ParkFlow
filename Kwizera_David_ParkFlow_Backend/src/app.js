@@ -1,4 +1,5 @@
 import express from 'express';
+import helmet from 'helmet';
 import authRoutes from './routes/authRoutes.js';
 import facilityRoutes from './routes/facilityRoutes.js';
 import slotRoutes from './routes/slotRoutes.js';
@@ -15,16 +16,12 @@ import { config } from './config/env.js';
 const app = express();
 
 app.disable('x-powered-by');
-app.use((req, res, next) => {
-  res.set({
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer',
-    'Cross-Origin-Resource-Policy': 'same-site',
-    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none';",
-  });
-  next();
-});
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+  },
+  crossOriginResourcePolicy: { policy: 'same-site' },
+}));
 app.use((req, res, next) => {
   const origin = req.get('origin');
   if (!origin) return next();

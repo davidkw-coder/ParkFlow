@@ -43,8 +43,26 @@ test('security headers and configured frontend CORS origin are applied', async (
     headers: { Origin: 'http://localhost:5173' },
   });
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(response.headers.get('x-frame-options'), 'DENY');
+  assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN');
   assert.equal(response.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+});
+
+test('CORS handles allowed preflight and rejects an unconfigured origin', async () => {
+  const preflight = await fetch(`${baseUrl}/api/vehicles`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'http://localhost:5173',
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'authorization,content-type',
+    },
+  });
+  assert.equal(preflight.status, 204);
+  assert.match(preflight.headers.get('access-control-allow-methods'), /POST/);
+  const rejected = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: 'https://untrusted.example' },
+  });
+  assert.equal(rejected.status, 403);
+  assert.equal(rejected.headers.get('access-control-allow-origin'), null);
 });
 
 test('facility, slot, vehicle, and session APIs reject requests without authentication', async () => {

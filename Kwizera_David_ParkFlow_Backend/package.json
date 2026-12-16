@@ -7,6 +7,9 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node --test",
+    "test:integration": "node scripts/runIntegrationTests.js",
+    "test:postman": "node scripts/runPostmanCollections.js",
+    "docs:validate": "node scripts/validateOpenApi.js",
     "bootstrap:owner": "node scripts/bootstrapOwner.js"
   },
   "keywords": [],
@@ -25,9 +28,14 @@
     "bcryptjs": "^3.0.3",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "express-validator": "^7.2.1",
     "express-rate-limit": "^7.5.0",
+    "express-validator": "^7.2.1",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.14.1"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
+    "newman": "^6.2.3"
   }
 }

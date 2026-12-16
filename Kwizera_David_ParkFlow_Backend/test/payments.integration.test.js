@@ -3,14 +3,16 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
+import { getTestDatabaseConfig } from '../scripts/testDatabase.js';
 
 const enabled = process.env.RUN_PAYMENT_DB_TESTS === '1';
 
 test('checkout and payments work transactionally against an isolated MySQL schema', {
   skip: !enabled,
+  timeout: 120_000,
 }, async (t) => {
-  const databaseName = `parkflow_payment_test_${process.pid}`;
-  process.env.DB_NAME = databaseName;
+  const testDatabase = getTestDatabaseConfig('payments');
+  const databaseName = testDatabase.database;
   process.env.JWT_SECRET = 'payment-integration-secret-with-at-least-32-bytes';
   process.env.PARKING_CURRENCY = 'USD';
   if (process.env.SIMULATED_MOBILE_MONEY_SUCCESS_RATE === undefined) {
@@ -18,19 +20,20 @@ test('checkout and payments work transactionally against an isolated MySQL schem
   }
 
   const { config } = await import('../src/config/env.js');
-  const { database, ...connectionConfig } = config.database;
   const admin = await mysql.createConnection({
-    ...connectionConfig,
+    ...testDatabase.connection,
     multipleStatements: true,
   });
   let server;
   let pool;
   let cashTestData;
+  let databaseCreated = false;
 
   try {
     await admin.query(
       `CREATE DATABASE \`${databaseName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     );
+    databaseCreated = true;
     const schema = (await readFile(new URL('../database/parkflow.sql', import.meta.url), 'utf8'))
       .replaceAll('parkflow_db', databaseName);
     await admin.query(schema);
@@ -101,6 +104,27 @@ test('checkout and payments work transactionally against an isolated MySQL schem
       );
       return result.body.data;
     }
+
+    await t.test('database-backed login succeeds, invalid credentials fail, and protected routes enforce JWTs', async () => {
+      const login = await request('/auth/login', {
+        method: 'POST',
+        token: null,
+        body: { email: 'cashier@payment.test', password: 'PaymentIntegration123' },
+      });
+      assert.equal(login.status, 200, JSON.stringify(login.body));
+      assert.ok(login.body.data.accessToken);
+      assert.equal((await request('/auth/me', { token: login.body.data.accessToken })).status, 200);
+
+      const invalidLogin = await request('/auth/login', {
+        method: 'POST',
+        token: null,
+        body: { email: 'cashier@payment.test', password: 'WrongPassword123' },
+      });
+      assert.equal(invalidLogin.status, 401);
+      assert.equal((await request('/auth/me', { token: null })).status, 401);
+      assert.equal((await request('/auth/me', { token: 'not.a.jwt' })).status, 401);
+      assert.equal((await request('/facilities', { token: tokens.attendant })).status, 200);
+    });
 
     await t.test('checkout calculates the fee without completing or releasing the session', async () => {
       const entry = await createSession('PAYCASH01', 1);
@@ -271,7 +295,10 @@ test('checkout and payments work transactionally against an isolated MySQL schem
     if (pool) {
       await pool.end();
     }
-    await admin.query(`DROP DATABASE IF EXISTS \`${databaseName}\``);
-    await admin.end();
+    try {
+      if (databaseCreated) await admin.query(`DROP DATABASE \`${databaseName}\``);
+    } finally {
+      await admin.end();
+    }
   }
 });

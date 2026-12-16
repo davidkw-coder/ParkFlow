@@ -15,21 +15,66 @@
     ]
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000/api" },
-    { "key": "cashierToken", "value": "" },
-    { "key": "managerToken", "value": "" },
-    { "key": "cashSessionId", "value": "" },
-    { "key": "mobileSessionId", "value": "" },
-    { "key": "invalidSessionId", "value": "999999999" },
-    { "key": "pendingPaymentId", "value": "" },
-    { "key": "voidPaymentId", "value": "" },
-    { "key": "cashAmount", "value": "" },
-    { "key": "mobileAmount", "value": "" },
-    { "key": "cashPaymentId", "value": "" },
-    { "key": "mobilePaymentId", "value": "" },
-    { "key": "fromDate", "value": "2000-01-01" },
-    { "key": "toDate", "value": "2099-12-31" },
-    { "key": "mobilePaymentStatus", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "cashierToken",
+      "value": ""
+    },
+    {
+      "key": "managerToken",
+      "value": ""
+    },
+    {
+      "key": "cashSessionId",
+      "value": ""
+    },
+    {
+      "key": "mobileSessionId",
+      "value": ""
+    },
+    {
+      "key": "invalidSessionId",
+      "value": "999999999"
+    },
+    {
+      "key": "pendingPaymentId",
+      "value": ""
+    },
+    {
+      "key": "voidPaymentId",
+      "value": ""
+    },
+    {
+      "key": "cashAmount",
+      "value": ""
+    },
+    {
+      "key": "mobileAmount",
+      "value": ""
+    },
+    {
+      "key": "cashPaymentId",
+      "value": ""
+    },
+    {
+      "key": "mobilePaymentId",
+      "value": ""
+    },
+    {
+      "key": "fromDate",
+      "value": "2000-01-01"
+    },
+    {
+      "key": "toDate",
+      "value": "2099-12-31"
+    },
+    {
+      "key": "mobilePaymentStatus",
+      "value": ""
+    }
   ],
   "item": [
     {
@@ -45,7 +90,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Checkout quote returns 200', () => pm.response.to.have.status(200));",
-              "const data = pm.response.json().data;",
+              "var data = pm.response.json().data;",
               "pm.test('Quote includes fee, currency, and pricing rule', () => {",
               "  pm.expect(data.parking_fee).to.be.a('string');",
               "  pm.expect(data.currency).to.match(/^[A-Z]{3}$/);",
@@ -61,7 +106,12 @@
       "name": "2. Reject invalid payment amount",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"1.234\",\n  \"method\": \"CASH\"\n}"
@@ -84,7 +134,12 @@
       "name": "3. Reject unsupported payment method",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"{{cashAmount}}\",\n  \"method\": \"CARD\"\n}"
@@ -107,7 +162,12 @@
       "name": "4. Record cash payment and complete session",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"{{cashAmount}}\",\n  \"method\": \"CASH\"\n}"
@@ -121,7 +181,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Cash payment returns 201', () => pm.response.to.have.status(201));",
-              "const data = pm.response.json().data;",
+              "var data = pm.response.json().data;",
               "pm.test('Payment succeeds and session completes', () => {",
               "  pm.expect(data.payment.status).to.eql('SUCCESS');",
               "  pm.expect(data.session.status).to.eql('COMPLETED');",
@@ -137,7 +197,12 @@
       "name": "5. Reject duplicate payment after completion",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"{{cashAmount}}\",\n  \"method\": \"CASH\"\n}"
@@ -261,7 +326,12 @@
       "name": "11. Submit simulated Mobile Money payment",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"session_id\": \"{{mobileSessionId}}\",\n  \"amount\": \"{{mobileAmount}}\",\n  \"method\": \"MOBILE_MONEY\"\n}"
@@ -275,7 +345,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Simulated payment returns 201', () => pm.response.to.have.status(201));",
-              "const data = pm.response.json().data;",
+              "var data = pm.response.json().data;",
               "pm.test('Payment result and session state are consistent', () => {",
               "  pm.expect(['SUCCESS', 'FAILED']).to.include(data.payment.status);",
               "  pm.expect(data.session.status).to.eql(data.payment.status === 'SUCCESS' ? 'COMPLETED' : 'ACTIVE');",
@@ -312,7 +382,9 @@
     {
       "name": "13. Checkout requires authentication",
       "request": {
-        "auth": { "type": "noauth" },
+        "auth": {
+          "type": "noauth"
+        },
         "method": "POST",
         "url": "{{baseUrl}}/sessions/{{cashSessionId}}/checkout"
       },
@@ -331,9 +403,16 @@
     {
       "name": "14. Payment creation requires authentication",
       "request": {
-        "auth": { "type": "noauth" },
+        "auth": {
+          "type": "noauth"
+        },
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"session_id\": \"{{cashSessionId}}\",\n  \"amount\": \"1.00\",\n  \"method\": \"CASH\"\n}"
@@ -356,7 +435,12 @@
       "name": "15. Reject unknown session",
       "request": {
         "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"session_id\": \"{{invalidSessionId}}\",\n  \"amount\": \"1.00\",\n  \"method\": \"CASH\"\n}"
@@ -416,7 +500,13 @@
       "request": {
         "auth": {
           "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{managerToken}}", "type": "string" }]
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{managerToken}}",
+              "type": "string"
+            }
+          ]
         },
         "method": "POST",
         "url": "{{baseUrl}}/payments/{{pendingPaymentId}}/confirm"
@@ -439,7 +529,13 @@
       "request": {
         "auth": {
           "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{managerToken}}", "type": "string" }]
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{managerToken}}",
+              "type": "string"
+            }
+          ]
         },
         "method": "POST",
         "url": "{{baseUrl}}/payments/{{voidPaymentId}}/void"

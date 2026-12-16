@@ -148,7 +148,7 @@ The final assessment backend is in [`Kwizera_David_ParkFlow_Backend/`](./Kwizera
 
 ## Quick start
 
-1. Set up MySQL and import `Kwizera_David_ParkFlow_Backend/database/parkflow.sql`.
+1. Start MySQL (XAMPP steps are in the backend [database guide](./Kwizera_David_ParkFlow_Backend/database/README.md)) and import `Kwizera_David_ParkFlow_Backend/database/parkflow.sql` only for a fresh database.
 2. In PowerShell, run `cd Kwizera_David_ParkFlow_Backend; Copy-Item .env.example .env`, configure `.env`, and generate a private JWT secret of at least 32 characters.
 3. Run `pnpm install`, `pnpm test`, and `pnpm start` from the backend folder.
 4. Check `http://localhost:5000/api/health`.
