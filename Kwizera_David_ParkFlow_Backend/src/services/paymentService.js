@@ -6,6 +6,7 @@ import {
   formatCents,
   parseMoneyToCents,
 } from '../utils/calculateParkingFee.js';
+import { recordAuditLog } from '../utils/auditLog.js';
 import {
   generatePaymentReference,
   getSimulatedMobileMoneyStatus,
@@ -105,22 +106,6 @@ async function getPaymentRow(executor, paymentId, userId) {
   return rows[0] ?? null;
 }
 
-async function insertAudit(connection, {
-  userId,
-  facilityId,
-  action,
-  description,
-  entityType = 'PAYMENT',
-  entityId,
-}) {
-  await connection.execute(
-    `INSERT INTO audit_logs
-      (user_id, facility_id, action, description, entity_type, entity_id)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [userId, facilityId, action, description, entityType, entityId],
-  );
-}
-
 async function insertPendingPayment(connection, {
   sessionId,
   amount,
@@ -191,7 +176,7 @@ async function completeSession(connection, context, price, userId) {
     throw new ApiError(409, 'The parking slot could not be released safely.');
   }
 
-  await insertAudit(connection, {
+  await recordAuditLog(connection, {
     userId,
     facilityId: context.facility.id,
     action: 'PARKING_SESSION_COMPLETED',
@@ -199,7 +184,7 @@ async function completeSession(connection, context, price, userId) {
     entityType: 'PARKING_SESSION',
     entityId: context.session.id,
   });
-  await insertAudit(connection, {
+  await recordAuditLog(connection, {
     userId,
     facilityId: context.facility.id,
     action: 'PARKING_SLOT_RELEASED',
@@ -298,11 +283,12 @@ export async function processPayment(input, userId) {
       const description = status === 'SUCCESS'
         ? `${input.method} payment ${pendingPayment.reference} succeeded for ${amount} ${price.currency}.`
         : `Simulated Mobile Money payment ${pendingPayment.reference} failed; the session remains active.`;
-      await insertAudit(connection, {
+      await recordAuditLog(connection, {
         userId,
         facilityId: context.facility.id,
         action,
         description,
+        entityType: 'PAYMENT',
         entityId: pendingPayment.id,
       });
 
@@ -369,11 +355,12 @@ export async function confirmPendingPayment(paymentId, userId) {
       await assertSubmittedAmount(payment.amount, price.parkingFee);
       await assertNoSuccessfulPayment(connection, sessionId);
       await finalizePayment(connection, paymentId, 'SUCCESS', context.session.pricing_time);
-      await insertAudit(connection, {
+      await recordAuditLog(connection, {
         userId,
         facilityId: context.facility.id,
         action: 'PAYMENT_CONFIRMED',
         description: `Pending payment ${paymentId} was explicitly confirmed by an authorized manager.`,
+        entityType: 'PAYMENT',
         entityId: paymentId,
       });
       await completeSession(connection, context, price, userId);
@@ -404,11 +391,12 @@ export async function voidPendingPayment(paymentId, userId) {
     }
 
     await finalizePayment(connection, paymentId, 'VOIDED', null);
-    await insertAudit(connection, {
+    await recordAuditLog(connection, {
       userId,
       facilityId: context.facility.id,
       action: 'PAYMENT_VOIDED',
       description: `Pending payment ${paymentId} was voided by an authorized manager.`,
+      entityType: 'PAYMENT',
       entityId: paymentId,
     });
     return completePaymentResult(connection, paymentId, userId, context);

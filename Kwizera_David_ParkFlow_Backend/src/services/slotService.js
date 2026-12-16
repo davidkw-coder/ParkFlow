@@ -6,6 +6,7 @@ import {
   lockActiveActor,
 } from './facilityAccessService.js';
 import { withTransaction } from '../utils/withTransaction.js';
+import { recordAuditLog } from '../utils/auditLog.js';
 
 const slotColumns = 'id, facility_id, slot_number, slot_type, status';
 
@@ -126,7 +127,16 @@ export async function createSlot(input, userId) {
          VALUES (?, ?, ?)`,
         [facility.id, input.slot_number, input.slot_type ?? 'STANDARD'],
       );
-      return await findSlot(connection, result.insertId);
+      const slot = await findSlot(connection, result.insertId);
+      await recordAuditLog(connection, {
+        userId,
+        facilityId: facility.id,
+        action: 'PARKING_SLOT_CREATED',
+        description: `Slot ${slot.slot_number} was created.`,
+        entityType: 'PARKING_SLOT',
+        entityId: slot.id,
+      });
+      return slot;
     });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
@@ -169,7 +179,16 @@ export async function updateSlot(slotId, input, userId) {
         `UPDATE parking_slots SET ${assignments} WHERE id = ?`,
         [...fields.map((field) => input[field]), slot.id],
       );
-      return await findSlot(connection, slot.id);
+      const updatedSlot = await findSlot(connection, slot.id);
+      await recordAuditLog(connection, {
+        userId,
+        facilityId: slot.facility_id,
+        action: 'PARKING_SLOT_UPDATED',
+        description: `Slot ${slot.id} details were updated.`,
+        entityType: 'PARKING_SLOT',
+        entityId: slot.id,
+      });
+      return updatedSlot;
     });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
@@ -222,6 +241,14 @@ export async function updateSlotStatus(slotId, status, userId) {
       'UPDATE parking_slots SET status = ? WHERE id = ?',
       [status, slot.id],
     );
+    await recordAuditLog(connection, {
+      userId,
+      facilityId: slot.facility_id,
+      action: 'PARKING_SLOT_STATUS_CHANGED',
+      description: `Slot ${slot.slot_number} changed from ${slot.status} to ${status}.`,
+      entityType: 'PARKING_SLOT',
+      entityId: slot.id,
+    });
     return await findSlot(connection, slot.id);
   });
 }

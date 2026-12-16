@@ -6,6 +6,7 @@ import {
   lockActiveActor,
 } from './facilityAccessService.js';
 import { priceCheckout } from './pricingService.js';
+import { recordAuditLog } from '../utils/auditLog.js';
 
 export async function lockCheckoutContext(
   connection,
@@ -92,15 +93,6 @@ export async function lockCheckoutContext(
   };
 }
 
-async function recordAudit(connection, { userId, facilityId, action, description, entityId }) {
-  await connection.execute(
-    `INSERT INTO audit_logs
-      (user_id, facility_id, action, description, entity_type, entity_id)
-     VALUES (?, ?, ?, ?, 'PARKING_SESSION', ?)`,
-    [userId, facilityId, action, description, entityId],
-  );
-}
-
 export async function getCheckoutSummary(sessionId, userId) {
   return withTransaction(async (connection) => {
     const context = await lockCheckoutContext(
@@ -115,11 +107,12 @@ export async function getCheckoutSummary(sessionId, userId) {
       currency: context.currency,
     });
 
-    await recordAudit(connection, {
+    await recordAuditLog(connection, {
       userId,
       facilityId: context.facility.id,
       action: 'CHECKOUT_CALCULATED',
       description: `Checkout fee ${price.parkingFee} ${price.currency} calculated for ticket ${context.session.ticket_number}.`,
+      entityType: 'PARKING_SESSION',
       entityId: context.session.id,
     });
 

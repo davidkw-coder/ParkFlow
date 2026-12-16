@@ -250,6 +250,9 @@ test('checkout and payments work transactionally against an isolated MySQL schem
           WHERE facility_id = 1
             AND action IN (
               'CHECKOUT_CALCULATED',
+              'VEHICLE_REGISTERED',
+              'PARKING_SESSION_CREATED',
+              'PARKING_SLOT_OCCUPIED',
               'CASH_PAYMENT_SUCCEEDED',
               'MOBILE_MONEY_PAYMENT_SUCCESS',
               'MOBILE_MONEY_PAYMENT_FAILED',

@@ -1,6 +1,6 @@
-# ParkFlow backend: authentication, facility operations, vehicles, checkout, and payments
+# ParkFlow backend: authentication, facility operations, checkout, reports, and audit
 
-This backend implements the Part 3 authentication layer, Part 4 facility/slot APIs, Part 5 vehicle registration and active-session APIs, and Part 6 checkout and payments against the MySQL schema in [`database/parkflow.sql`](./database/parkflow.sql).
+This backend implements the Part 3 authentication layer, Part 4 facility/slot APIs, Part 5 vehicle registration and active-session APIs, Part 6 checkout and payments, and Part 7 dashboard statistics, reports, and audit logs against the MySQL schema in [`database/parkflow.sql`](./database/parkflow.sql).
 
 ## Setup
 
@@ -145,6 +145,12 @@ Cash succeeds immediately. Mobile Money is a server-side simulation, not a provi
 
 The database permits multiple failed, pending, or voided attempts, but only one SUCCESS per session and one unique payment reference. The transaction locks the current session/facility/slot context, recalculates pricing, writes payment and audit data, and completes the session atomically. Confirmation and void routes support pending attempts from asynchronous/future workflows; the current synchronous payment endpoint finalizes its attempt in the same request and does not leave a PENDING row committed.
 
+## Dashboard, reports, and audit logs
+
+Part 7 adds `GET /api/dashboard/overview`, `GET /api/reports/revenue`, `/sessions`, `/vehicles`, `/occupancy`, and `GET /api/audit-logs`. Data is scoped to current facility assignments for MANAGER, ATTENDANT, and CASHIER; OWNER reporting is organization-wide unless a facility is selected. Reporting dates use UTC. Occupancy is a current snapshot because the existing schema does not record historical slot states.
+
+See [`docs/DASHBOARD_REPORTS_AUDIT.md`](./docs/DASHBOARD_REPORTS_AUDIT.md) for calculation rules, permissions, filters, timezone behavior, migration instructions, and testing. Import [`docs/ParkFlow_Dashboard_Reports_Audit.postman_collection.json`](./docs/ParkFlow_Dashboard_Reports_Audit.postman_collection.json) to exercise the routes.
+
 ## Testing with Postman
 
 Import [`docs/ParkFlow_Authentication.postman_collection.json`](./docs/ParkFlow_Authentication.postman_collection.json). Set the collection variables for `baseUrl`, the provisioned owner/manager/cashier credentials, active facility IDs, and an unassigned facility ID. Run the corresponding login requests before requests that need `accessToken`, `managerToken`, or `cashierToken`.
@@ -160,3 +166,5 @@ Import [`docs/ParkFlow_Vehicle_Registration_Sessions.postman_collection.json`](.
 Import [`docs/ParkFlow_Payments_Checkout.postman_collection.json`](./docs/ParkFlow_Payments_Checkout.postman_collection.json) for checkout and payment checks. Set `cashierToken`, `managerToken`, active session IDs, and the expected quote amounts for the target database. A successful cash payment completes its session, so run validation requests first and use a separate active session for the Mobile Money case. The pending confirm/void examples require a pending payment created by an asynchronous test workflow. Collection scripts assert response shapes; importing the collection does not execute its requests.
 
 Run `pnpm test` for unit and HTTP-level checks that do not require MySQL. The isolated payment integration tests are opt-in and use a temporary schema; run them with `RUN_PAYMENT_DB_TESTS=1` and a test database account configured in the environment. The integration suite was verified with the simulator set to both `100` and `0`. Do not point test setup at a production database.
+
+The isolated Part 7 database tests are also opt-in: set `RUN_REPORT_DB_TESTS=1` and run `pnpm exec node --test test/reports.integration.test.js`. They create and drop a temporary schema and require a non-production MySQL user with database creation privileges.

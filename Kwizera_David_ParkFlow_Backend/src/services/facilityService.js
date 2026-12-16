@@ -6,6 +6,7 @@ import {
 } from './facilityAccessService.js';
 import { ApiError } from '../utils/apiError.js';
 import { withTransaction } from '../utils/withTransaction.js';
+import { recordAuditLog } from '../utils/auditLog.js';
 
 const facilityColumns = `
   id, name, location, address, description, total_capacity, is_active
@@ -71,6 +72,14 @@ export async function createFacility(input, userId) {
         'INSERT INTO facility_users (facility_id, user_id) VALUES (?, ?)',
         [result.insertId, userId],
       );
+      await recordAuditLog(connection, {
+        userId,
+        facilityId: result.insertId,
+        action: 'FACILITY_CREATED',
+        description: `Facility ${input.name} was created.`,
+        entityType: 'FACILITY',
+        entityId: result.insertId,
+      });
       const facility = await findFacility(connection, result.insertId);
       return toFacility(facility);
     });
@@ -115,6 +124,14 @@ export async function updateFacility(facilityId, input, userId) {
         `UPDATE facilities SET ${assignments} WHERE id = ?`,
         [...fields.map((field) => input[field]), facility.id],
       );
+      await recordAuditLog(connection, {
+        userId,
+        facilityId: facility.id,
+        action: 'FACILITY_UPDATED',
+        description: `Facility ${facility.id} details were updated.`,
+        entityType: 'FACILITY',
+        entityId: facility.id,
+      });
     }
 
     return toFacility(await findFacility(connection, facility.id));
@@ -152,10 +169,20 @@ export async function updateFacilityStatus(facilityId, isActive, userId) {
       }
     }
 
-    await connection.execute(
-      'UPDATE facilities SET is_active = ? WHERE id = ?',
-      [isActive, facility.id],
-    );
+    if (Boolean(facility.is_active) !== isActive) {
+      await connection.execute(
+        'UPDATE facilities SET is_active = ? WHERE id = ?',
+        [isActive, facility.id],
+      );
+      await recordAuditLog(connection, {
+        userId,
+        facilityId: facility.id,
+        action: 'FACILITY_STATUS_CHANGED',
+        description: `Facility ${facility.id} was ${isActive ? 'activated' : 'deactivated'}.`,
+        entityType: 'FACILITY',
+        entityId: facility.id,
+      });
+    }
     return toFacility(await findFacility(connection, facility.id));
   });
 }

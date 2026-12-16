@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS vehicles (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   CONSTRAINT uq_vehicles_registration_number UNIQUE (registration_number),
+  KEY idx_vehicles_created_at (created_at),
   KEY idx_vehicles_type (vehicle_type)
 ) ENGINE=InnoDB
   DEFAULT CHARACTER SET=utf8mb4

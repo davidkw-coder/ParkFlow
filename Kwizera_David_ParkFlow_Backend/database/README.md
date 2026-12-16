@@ -67,8 +67,10 @@ The complete table list is `users`, `facilities`, `facility_users`, `vehicles`, 
 - Soft-disable users and facilities instead of deleting records used by history. Session registration, slot, vehicle, facility, and payment foreign keys restrict deletion to protect historical records. Audit user/facility references are the exception and are nulled to retain the log.
 - Generate password hashes in the backend using a suitable password-hashing library; never insert plaintext passwords or placeholder hashes. Store the deployment's currency consistently in backend configuration because the schema intentionally does not assume a currency.
 
-The script inserts idempotent reference rows using stable sample IDs. It does not create accounts, authenticate users, process payments, or implement parking APIs.
+The script inserts idempotent reference rows using stable sample IDs. It includes `idx_vehicles_created_at` for dashboard and registration-date reports. It does not create accounts, authenticate users, process payments, or implement parking APIs.
 
 ### Existing database migration
 
 The fresh-install script creates a unique index on `payments.payment_reference`. If the database was created using an earlier version of the script, inspect and apply [`migrations/20261216_unique_payment_reference.sql`](./migrations/20261216_unique_payment_reference.sql) once before starting the payment API. Its preflight query must return no duplicate non-null references; resolve any duplicates before running the `ALTER TABLE`. Do not run that migration on a fresh install, where the unique constraint already exists.
+
+Existing databases also need [`migrations/20261216_dashboard_vehicle_created_at.sql`](./migrations/20261216_dashboard_vehicle_created_at.sql) once to add the vehicle registration timestamp index used by date-filtered reports. The fresh-install script already includes it.

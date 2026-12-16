@@ -3,6 +3,7 @@ import { ApiError } from '../utils/apiError.js';
 import { generateTicketNumber } from '../utils/generateTicket.js';
 import { normalizeRegistration } from '../utils/normalizeRegistration.js';
 import { withTransaction } from '../utils/withTransaction.js';
+import { recordAuditLog } from '../utils/auditLog.js';
 import {
   assertCurrentFacilityAssignments,
   assertFacilityAssignments,
@@ -125,6 +126,7 @@ export async function registerVehicle(input, userId) {
       );
 
       let vehicleId;
+      const isNewVehicle = existingRows.length === 0;
       if (existingRows.length > 0) {
         vehicleId = existingRows[0].id;
         const [lockedVehicleRows] = await connection.execute(
@@ -183,6 +185,33 @@ export async function registerVehicle(input, userId) {
       if (slotUpdate.affectedRows !== 1) {
         throw new ApiError(409, 'The selected parking slot is no longer available.');
       }
+
+      if (isNewVehicle) {
+        await recordAuditLog(connection, {
+          userId,
+          facilityId: facility.id,
+          action: 'VEHICLE_REGISTERED',
+          description: `Vehicle ${registrationNumber} was registered.`,
+          entityType: 'VEHICLE',
+          entityId: vehicleId,
+        });
+      }
+      await recordAuditLog(connection, {
+        userId,
+        facilityId: facility.id,
+        action: 'PARKING_SESSION_CREATED',
+        description: `Ticket ${createdSession.ticketNumber} was created for vehicle ${registrationNumber}.`,
+        entityType: 'PARKING_SESSION',
+        entityId: createdSession.id,
+      });
+      await recordAuditLog(connection, {
+        userId,
+        facilityId: facility.id,
+        action: 'PARKING_SLOT_OCCUPIED',
+        description: `Slot ${slot.slot_number} was occupied by ticket ${createdSession.ticketNumber}.`,
+        entityType: 'PARKING_SLOT',
+        entityId: slot.id,
+      });
 
       return loadRegistrationResult(
         connection,

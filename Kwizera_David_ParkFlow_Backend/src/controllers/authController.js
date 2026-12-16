@@ -16,7 +16,7 @@ export async function register(req, res, next) {
 
 export async function signIn(req, res, next) {
   try {
-    const result = await login(req.body.email, req.body.password);
+    const result = await login(req.body.email, req.body.password, req.ip);
     return res.status(200).json({
       success: true,
       message: 'Login successful.',
