@@ -1,70 +1,72 @@
 <div align="center">
-  <img src="frontend/public/parkflow-logo.png" alt="ParkFlow logo" width="96">
+
+  <img src="frontend/public/parkflow-logo.png" alt="ParkFlow logo" width="88">
 
   # ParkFlow
 
-  **A role-based parking operations workspace**
+  **Parking operations workspace**
 
+  A responsive React application for facility and parking-session workflows.
 
-ParkFlow is a responsive parking management interface for monitoring facilities, managing parking spaces, registering vehicles, processing exits, and reviewing operational activity.
+</div>
 
-The project is a front-end prototype backed by mock data and browser storage. It demonstrates the complete parking workflow without requiring a server, database, external API, or real payment processor.
+---
+
+## Project overview
+
+ParkFlow is a React 19 and Vite frontend prototype for parking teams. It brings facility availability, vehicle entry, active sessions, checkout, activity, and reports into one responsive workspace.
+
+> **Prototype status:** The current `main` branch uses browser-side demo authentication and in-memory sample parking data. It is not connected to a live database or payment provider. Demo credentials below work only in this frontend.
+
+## Try the attendant demo
+
+Use this account on the sign-in page:
+
+| Field | Demo value |
+| --- | --- |
+| Role | Attendant |
+| Email | `attendant@parkflow.demo` |
+| Password | `ParkFlow2026!` |
+
+These are public prototype credentials defined in the frontend; they do not create or authenticate a MySQL backend user. Do not reuse the password for any real account. For a real attendant account, use the protected registration flow in the [ParkFlow backend](https://github.com/davidkw-coder/ParkFlow/tree/day2-backend) with an authorized OWNER or MANAGER and assign the attendant to a facility.
 
 ## Features
 
-- **Dashboard:** View occupancy, revenue, utilization, and operational trends.
-- **Parking spaces:** Browse facilities by location, level, zone, and individual slot.
-- **Vehicle registration:** Create an active parking session and assign an available slot.
-- **Active sessions:** Search and review vehicles currently in the facility.
-- **Exit processing:** Calculate an hourly fee and record a simulated payment.
-- **Activity log:** Track vehicle entries, exits, and parking-space updates.
-- **Locations:** Switch between Harbor Center, Juniper Hotel, and Westline Medical.
-- **Reports:** Review performance and operational summaries.
-- **Team access:** View team members and role assignments.
-- **Role-based navigation:** Display relevant workspace tools according to the signed-in role.
-- **Remembered sign-in:** Store the selected demo account in browser local storage.
+| Workspace | What it demonstrates |
+| --- | --- |
+| Dashboard | Facility occupancy, current sessions, and recent activity. |
+| Parking spaces | Browse slots and inspect their displayed status. |
+| Register vehicle | Add a sample active session and assign an available slot. |
+| Active sessions | Search and review vehicles in the current sample dataset. |
+| Process exit | Demonstrate the checkout screen and simulated payment result. |
+| Activity log and reports | Explore sample operational history and filters. |
+| Locations | Switch between sample facilities. |
+| Team & access | View the prototype's role-based navigation. |
 
-## Demo accounts
+The interface has `Owner`, `Manager`, `Attendant`, and `Cashier` demo profiles. The current demo simulates role-based navigation in the browser; it does not provide backend security enforcement.
 
-All demo accounts use the shared password:
+## Architecture
 
-```text
-ParkFlow2026!
+```mermaid
+flowchart LR
+    Staff[Parking staff] --> UI[React and Vite frontend]
+    UI --> Auth[Demo authentication]
+    UI --> State[In-memory parking context]
+    Backend[Separate Express and MySQL backend] -. planned integration .-> UI
 ```
 
-| Role | Name | Email | Phone |
-| --- | --- | --- | --- |
-| Owner | Taylor Brooks | `owner@parkflow.demo` | `+1 415 555 0101` |
-| Manager | Priya Shah | `manager@parkflow.demo` | `+1 415 555 0102` |
-| Attendant | Alex Morgan | `attendant@parkflow.demo` | `+1 415 555 0103` |
-| Cashier | Jordan Lee | `cashier@parkflow.demo` | `+1 415 555 0104` |
+The backend is maintained in a separate repository on [`day2-backend`](https://github.com/davidkw-coder/ParkFlow/tree/day2-backend). The frontend files in this `main` checkout still use their demo services; the demo login above is not a backend account.
 
-Sign in with any email address or matching phone number above. These accounts are demonstration credentials only.
+## Run locally
 
-### Role permissions
+### Requirements
 
-| Workspace section | Owner | Manager | Attendant | Cashier |
-| --- | :---: | :---: | :---: | :---: |
-| Dashboard | Yes | Yes | Yes | — |
-| Parking spaces | Yes | Yes | Yes | — |
-| Active sessions | Yes | Yes | Yes | Yes |
-| Register vehicle | — | Yes | Yes | — |
-| Process exit | — | Yes | Yes | Yes |
-| Activity log | Yes | Yes | — | Yes |
-| Locations | Yes | Yes | — | — |
-| Reports | Yes | Yes | — | — |
-| Team & access | Yes | — | — | — |
-
-## Getting started
-
-### Prerequisites
-
-- Node.js 18 or newer
+- Node.js 20 or newer
 - pnpm
 
-### Installation
+### Install and start
 
-From the repository root:
+From the repository root, use PowerShell:
 
 ```powershell
 cd frontend
@@ -72,71 +74,40 @@ pnpm install
 pnpm dev
 ```
 
-Open the local URL printed by Vite in a browser.
+Open the local URL printed by Vite, typically `http://localhost:5173`.
 
-### Available scripts
+### Frontend commands
 
-Run the following commands from the `frontend` directory:
+Run these from `frontend/`:
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Start the local development server |
-| `pnpm build` | Create a production build |
-| `pnpm preview` | Preview the production build locally |
-| `pnpm lint` | Run ESLint checks |
+| `pnpm dev` | Start the Vite development server. |
+| `pnpm build` | Create a production build in `dist/`. |
+| `pnpm preview` | Preview the production build locally. |
+| `pnpm lint` | Run ESLint. |
 
-## Mock data behavior
-
-- Three facilities are seeded with sample locations and parking levels.
-- Vehicle registration and exit actions update the shared in-browser parking state.
-- Occupancy totals, active sessions, reports, dashboards, and activity records are synchronized through a shared React context.
-- The parking state resets to the seed data when the page reloads.
-- Only the remembered sign-in email is stored in `localStorage`.
-- Exit fees are calculated for demonstration purposes; no actual payment is processed.
-- Vehicle photos and uploaded session information exist only in memory for the current page session.
-
-## Project structure
+## Repository structure
 
 ```text
 ParkFlow/
-├── README.md
-└── frontend/
-    ├── public/
-    ├── src/
-    │   ├── components/
-    │   ├── context/
-    │   ├── data/
-    │   ├── services/
-    │   ├── App.jsx
-    │   └── main.jsx
-    ├── package.json
-    └── pnpm-lock.yaml
+├── frontend/
+│   ├── public/             # Brand assets
+│   ├── src/
+│   │   ├── components/     # Workspace pages and UI components
+│   │   ├── context/        # In-memory parking state
+│   │   ├── data/           # Prototype facilities and sample records
+│   │   ├── services/       # Demo authentication
+│   │   └── App.jsx
+│   ├── package.json
+│   └── pnpm-lock.yaml
+└── README.md
 ```
 
-## Technology
+## Security and production notes
 
-- React 19
-- Vite 8
-- JavaScript (ES modules)
-- CSS
-- pnpm
-- ESLint
-
-## Security notes
-
-This repository is a demonstration application. Authentication is simulated entirely in the browser, and the shared password is intentionally public for testing. Do not reuse real passwords or enter sensitive customer information.
-
-For a production deployment, replace the mock authentication and in-memory state with:
-
-- Server-side authentication and authorization
-- Secure role and permission enforcement
-- A persistent database
-- Audit logging
-- Payment-provider integration
-- Environment-based configuration
-- Appropriate encryption and privacy controls
-
-## License
-
-No license has been specified for this project.
-
+- The attendant credentials above are intentionally public demo credentials. They are not suitable for production.
+- Do not put real passwords, API keys, JWTs, or database credentials in this README or frontend code.
+- The current frontend stores no authoritative user permissions; browser-side role navigation is only for demonstrating the interface.
+- Checkout is simulated and does not process a real payment.
+- A live deployment requires connecting the frontend to the backend API, provisioning real user accounts, configuring CORS and environment variables, and verifying the database-backed workflows.
