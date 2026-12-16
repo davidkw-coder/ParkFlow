@@ -1,0 +1,532 @@
+{
+  "info": {
+    "_postman_id": "d6af882d-7ff6-460e-9ef0-c47f14688908",
+    "name": "ParkFlow Facilities and Slots",
+    "description": "Facility and parking-slot API checks. Configure owner and attendant tokens, assigned and unassigned facility IDs, and an unassigned slot ID before running. These assertions are not evidence that the requests have been executed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "ownerToken", "value": "" },
+    { "key": "attendantToken", "value": "" },
+    { "key": "facilityId", "value": "1" },
+    { "key": "unauthorizedFacilityId", "value": "" },
+    { "key": "newFacilityId", "value": "" },
+    { "key": "slotId", "value": "" },
+    { "key": "unauthorizedSlotId", "value": "" },
+    { "key": "newFacilityName", "value": "" },
+    { "key": "slotNumber", "value": "" },
+    { "key": "updatedSlotNumber", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Retrieve all authorized facilities",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/facilities"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Authorized facilities return 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Response contains facility records', function () { pm.expect(pm.response.json().data).to.be.an('array'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retrieve a facility by ID",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/facilities/{{facilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Facility detail returns 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Facility includes capacity and active state', function () { const f = pm.response.json().data; pm.expect(f).to.have.property('total_capacity'); pm.expect(f).to.have.property('is_active'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retrieve a facility without authentication",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/facilities/{{facilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated facility request returns 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attempt to access an unauthorized facility",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/facilities/{{unauthorizedFacilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthorized facility returns 403', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create a facility as OWNER",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('newFacilityName', `Postman Facility ${Date.now()}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('OWNER facility creation returns 201', function () { pm.response.to.have.status(201); });",
+              "const facility = pm.response.json().data;",
+              "if (facility && facility.id) pm.collectionVariables.set('newFacilityId', facility.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{newFacilityName}}\",\n  \"location\": \"Test District\",\n  \"address\": \"1 Test Road\",\n  \"description\": \"Temporary facility for API testing.\",\n  \"total_capacity\": 4\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/facilities"
+      }
+    },
+    {
+      "name": "Attempt facility creation as ATTENDANT",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{attendantToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Unauthorized Facility\",\n  \"location\": \"Test District\",\n  \"total_capacity\": 4\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/facilities"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('ATTENDANT facility creation returns 403', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update facility details",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"location\": \"Updated Test District\",\n  \"total_capacity\": 4\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/facilities/{{newFacilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Facility update returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deactivate facility without active sessions",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_active\": false\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/facilities/{{newFacilityId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Safe facility deactivation returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reactivate facility",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"is_active\": true\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/facilities/{{newFacilityId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Facility activation returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retrieve all parking slots",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/slots"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Slots return 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Slot response is an array', function () { pm.expect(pm.response.json().data).to.be.an('array'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter slots by facility",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/slots?facility_id={{newFacilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Facility slot filter returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter slots by facility and status",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/slots?facility_id={{newFacilityId}}&status=AVAILABLE"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Combined slot filters return 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Combined filter limits facility and status', function () { pm.response.json().data.forEach((slot) => { pm.expect(String(slot.facility_id)).to.eql(String(pm.collectionVariables.get('newFacilityId'))); pm.expect(slot.status).to.eql('AVAILABLE'); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter slots by AVAILABLE status",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/slots?status=AVAILABLE"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('AVAILABLE filter returns 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Every result is AVAILABLE', function () { pm.response.json().data.forEach((slot) => pm.expect(slot.status).to.eql('AVAILABLE')); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter slots by OCCUPIED status",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/slots?status=OCCUPIED"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('OCCUPIED filter returns 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Every result is OCCUPIED', function () { pm.response.json().data.forEach((slot) => pm.expect(slot.status).to.eql('OCCUPIED')); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retrieve slot availability",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/slots/availability?facility_id={{newFacilityId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Availability returns 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Availability contains database counts', function () { const d = pm.response.json().data; ['total_slots','available_slots','occupied_slots','maintenance_slots','occupancy_percentage'].forEach((key) => pm.expect(d).to.have.property(key)); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create a parking slot",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('slotNumber', `PF-${Date.now()}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Slot creation returns 201', function () { pm.response.to.have.status(201); });",
+              "const slot = pm.response.json().data;",
+              "if (slot && slot.id) pm.collectionVariables.set('slotId', slot.id);",
+              "pm.test('New slot defaults to AVAILABLE', function () { pm.expect(slot.status).to.eql('AVAILABLE'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"facility_id\": {{newFacilityId}},\n  \"slot_number\": \"{{slotNumber}}\",\n  \"slot_type\": \"STANDARD\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/slots"
+      }
+    },
+    {
+      "name": "Attempt duplicate slot number",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"facility_id\": {{newFacilityId}},\n  \"slot_number\": \"{{slotNumber}}\",\n  \"slot_type\": \"STANDARD\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/slots"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate slot number returns 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retrieve a specific slot",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/slots/{{slotId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Slot detail returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update parking slot details",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"slot_number\": \"{{updatedSlotNumber}}\",\n  \"slot_type\": \"EV\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/slots/{{slotId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('updatedSlotNumber', `PF-UPD-${Date.now()}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Slot update returns 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attempt invalid manual transition to OCCUPIED",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{ownerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"OCCUPIED\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/slots/{{slotId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Manual OCCUPIED transition returns 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attempt to access an unauthorized slot",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+        "url": "{{baseUrl}}/slots/{{unauthorizedSlotId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthorized slot returns 403', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

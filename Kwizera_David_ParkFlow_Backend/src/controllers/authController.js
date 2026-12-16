@@ -1,29 +1,5 @@
-import { validationResult } from 'express-validator';
 import { login } from '../services/authService.js';
 import { createUser, getUserProfile } from '../services/userService.js';
-import { ApiError } from '../utils/apiError.js';
-
-function ensureValidRequest(req) {
-  const result = validationResult(req);
-  if (result.isEmpty()) {
-    return;
-  }
-
-  const errors = result.array().map(({ path, msg }) => ({
-    field: path,
-    message: msg,
-  }));
-  throw new ApiError(400, 'Invalid request data.', errors);
-}
-
-export function validateRequest(req, res, next) {
-  try {
-    ensureValidRequest(req);
-    return next();
-  } catch (error) {
-    return next(error);
-  }
-}
 
 export async function register(req, res, next) {
   try {

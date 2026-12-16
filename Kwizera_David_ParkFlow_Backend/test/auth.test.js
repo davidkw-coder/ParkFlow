@@ -7,6 +7,7 @@ import { canCreateRole, hasFacilityAccess } from '../src/utils/permissions.js';
 import { authorizeRoles } from '../src/middleware/roleMiddleware.js';
 import { requireFacilityAccess } from '../src/middleware/facilityAccessMiddleware.js';
 import { getJwtSecret } from '../src/config/env.js';
+import { isPositiveDatabaseId } from '../src/utils/validation.js';
 
 process.env.JWT_SECRET = 'test-only-secret-with-at-least-32-characters';
 
@@ -22,6 +23,14 @@ test('facility access requires every requested facility to be assigned', () => {
   assert.equal(hasFacilityAccess(user, ['1', 2]), true);
   assert.equal(hasFacilityAccess(user, [1, 3]), false);
   assert.equal(hasFacilityAccess(user, []), false);
+});
+
+test('database ID validation rejects zero, malformed, and out-of-range values', () => {
+  assert.equal(isPositiveDatabaseId('1'), true);
+  assert.equal(isPositiveDatabaseId('18446744073709551615'), true);
+  assert.equal(isPositiveDatabaseId('0'), false);
+  assert.equal(isPositiveDatabaseId('1 OR 1=1'), false);
+  assert.equal(isPositiveDatabaseId('18446744073709551616'), false);
 });
 
 test('role middleware distinguishes missing identity from insufficient role', async () => {

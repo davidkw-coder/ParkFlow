@@ -27,6 +27,15 @@ test('protected profile route rejects missing tokens', async () => {
   assert.equal((await response.json()).success, false);
 });
 
+test('facility and slot APIs reject requests without authentication', async () => {
+  const [facilitiesResponse, slotsResponse] = await Promise.all([
+    fetch(`${baseUrl}/api/facilities`),
+    fetch(`${baseUrl}/api/slots/availability`),
+  ]);
+  assert.equal(facilitiesResponse.status, 401);
+  assert.equal(slotsResponse.status, 401);
+});
+
 test('protected profile route rejects malformed tokens before database access', async () => {
   const response = await fetch(`${baseUrl}/api/auth/me`, {
     headers: { Authorization: 'Bearer not-a-valid-jwt' },

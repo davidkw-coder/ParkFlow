@@ -1,7 +1,7 @@
 import { assertUserFacilityAccess } from '../services/facilityAccessService.js';
 import { ApiError } from '../utils/apiError.js';
 
-export function requireFacilityAccess(selectFacilityIds) {
+export function requireFacilityAccess(selectFacilityIds, options = {}) {
   return (req, res, next) => {
     if (!req.user) {
       return next(new ApiError(401, 'Authentication is required.'));
@@ -18,7 +18,7 @@ export function requireFacilityAccess(selectFacilityIds) {
     }
 
     try {
-      assertUserFacilityAccess(req.user, facilityIds);
+      assertUserFacilityAccess(req.user, facilityIds, options);
       return next();
     } catch (error) {
       return next(error);

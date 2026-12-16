@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { body } from 'express-validator';
 import rateLimit from 'express-rate-limit';
-import { register, signIn, me, logout, validateRequest } from '../controllers/authController.js';
+import { register, signIn, me, logout } from '../controllers/authController.js';
 import { authenticate } from '../middleware/authMiddleware.js';
 import { requireFacilityAccess } from '../middleware/facilityAccessMiddleware.js';
 import { authorizeRoles } from '../middleware/roleMiddleware.js';
+import { validateRequest } from '../middleware/validationMiddleware.js';
 import { isStrongPassword } from '../utils/passwordUtils.js';
 import { ROLES } from '../utils/permissions.js';
 

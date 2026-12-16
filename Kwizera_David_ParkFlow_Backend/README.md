@@ -1,6 +1,6 @@
 # ParkFlow backend: authentication and authorization
 
-This backend implements the Part 3 authentication layer against the MySQL schema in [`database/parkflow.sql`](./database/parkflow.sql). It does not include vehicle, session, or payment APIs.
+This backend implements the Part 3 authentication layer and Part 4 facility/slot APIs against the MySQL schema in [`database/parkflow.sql`](./database/parkflow.sql). It does not include vehicle, checkout, or payment APIs.
 
 ## Setup
 
@@ -61,6 +61,28 @@ Registration checks the requested role and every selected facility. It rechecks 
 
 The login and registration limiters use an in-memory store. For multiple server instances, configure a shared rate-limit store; behind a reverse proxy, configure Express `trust proxy` for the deployment instead of trusting arbitrary forwarded IP headers.
 
+## Facility and parking-slot routes
+
+All routes below require a bearer token. Facility reads are limited to `facility_users` assignments. OWNER-only facility creation automatically assigns the new facility to its creator; facility updates and activation/deactivation are restricted to assigned OWNERs. OWNERs and MANAGERs can create and edit slots only in facilities assigned to them. ATTENDANTs and CASHIERs can read assigned facilities and slots but cannot manage them.
+
+| Method | Path | Access |
+| --- | --- | --- |
+| `GET` | `/api/facilities` | Authenticated; assigned facilities only |
+| `GET` | `/api/facilities/:id` | Authenticated; assigned facility |
+| `POST` | `/api/facilities` | OWNER |
+| `PUT` | `/api/facilities/:id` | OWNER assigned to facility |
+| `PATCH` | `/api/facilities/:id/status` | OWNER assigned to facility |
+| `GET` | `/api/slots` | Authenticated; supports `facility_id` and `status` |
+| `GET` | `/api/slots/availability` | Authenticated; optional `facility_id` |
+| `GET` | `/api/slots/:id` | Authenticated; assigned facility |
+| `POST` | `/api/slots` | OWNER or MANAGER assigned to an active facility |
+| `PUT` | `/api/slots/:id` | OWNER or MANAGER assigned to an active facility |
+| `PATCH` | `/api/slots/:id/status` | OWNER or MANAGER assigned to an active facility |
+
+Slot creation locks the facility and checks `total_capacity` in a transaction. Slot numbers are normalized to uppercase and the schema's `(facility_id, slot_number)` unique constraint handles concurrent duplicates. Manual status changes permit AVAILABLE ↔ MAINTENANCE only; OCCUPIED is reserved for entry/checkout flows. Status changes and edits are rejected when an active session exists. Deactivating a facility is rejected while it has active sessions or occupied slots; facilities and slots are never physically deleted by these APIs. Part 5 entry/checkout transactions must lock the facility and slot rows before changing sessions or slot status so they remain serialized with these capacity, status, and deactivation checks.
+
+The existing schema does not store floor/level or zone for a slot, and frontend mock location IDs are strings while database IDs are integers. The APIs return the requested database-backed fields (`facility_id`, `slot_number`, `slot_type`, and `status`) without inventing level/zone values or changing the frontend. A later UI adapter can map IDs and labels; level/zone require a justified schema extension if the floor-plan UI must be driven from MySQL.
+
 ## Testing with Postman
 
 Import [`docs/ParkFlow_Authentication.postman_collection.json`](./docs/ParkFlow_Authentication.postman_collection.json). Set the collection variables for `baseUrl`, the provisioned owner/manager/cashier credentials, active facility IDs, and an unassigned facility ID. Run the corresponding login requests before requests that need `accessToken`, `managerToken`, or `cashierToken`.
@@ -68,3 +90,5 @@ Import [`docs/ParkFlow_Authentication.postman_collection.json`](./docs/ParkFlow_
 For the expired-token case, set `expiredToken` to a correctly signed JWT whose `exp` is in the past, created with the local `JWT_SECRET`; do not put that secret into the collection. The collection asserts responses but does not claim that its requests have been run.
 
 `pnpm test` runs unit and HTTP-level checks that do not need MySQL. Login with an existing user, registration, `/me` with a valid token, and the bootstrap process require a reachable database and were not integration-tested unless you run them locally.
+
+Import [`docs/ParkFlow_Facilities_Slots.postman_collection.json`](./docs/ParkFlow_Facilities_Slots.postman_collection.json) to exercise facilities and slots. Set owner/attendant tokens, an assigned facility ID, and a different unauthorized facility/slot ID. The collection includes request assertions but does not imply Postman requests were executed.

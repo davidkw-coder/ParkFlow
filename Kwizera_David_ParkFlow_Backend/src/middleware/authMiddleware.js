@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { pool } from '../config/db.js';
 import { getJwtSecret } from '../config/env.js';
-import { getActiveFacilitiesForUser } from '../services/facilityAccessService.js';
+import { getAssignedFacilitiesForUser } from '../services/facilityAccessService.js';
 import { ApiError } from '../utils/apiError.js';
 
 const unauthorized = () => new ApiError(401, 'A valid access token is required.');
@@ -44,7 +44,7 @@ export async function authenticate(req, res, next) {
       return next(unauthorized());
     }
 
-    const facilities = await getActiveFacilitiesForUser(user.id);
+    const facilities = await getAssignedFacilitiesForUser(user.id);
     req.user = {
       id: user.id,
       full_name: user.full_name,
@@ -53,6 +53,7 @@ export async function authenticate(req, res, next) {
       role: user.role,
       is_active: Boolean(user.is_active),
       facilityIds: facilities.map((facility) => facility.id),
+      assignedFacilityIds: facilities.map((facility) => facility.id),
     };
     return next();
   } catch (error) {
